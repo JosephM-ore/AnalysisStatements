@@ -2,21 +2,28 @@ using FamilyRollup.Web.Interfaces;
 using FamilyRollup.Web.Models.Core;
 using FamilyRollup.Web.Models.Statements;
 using FamilyRollup.Web.Services.Parsers;
+using FamilyRollup.Web.Models.Core;
 
 namespace FamilyRollup.Web.Services;
 
 public class StatementParserService : IStatementParserService
 {
+    private readonly AliasConfiguration _aliasConfiguration;
     private const string ReconciliationLabel =
         "Statement Reconciliation Adjustment";
 
     private readonly IPdfTextExtractionService _pdfTextExtractionService;
 
     public StatementParserService(
-        IPdfTextExtractionService pdfTextExtractionService)
+        IPdfTextExtractionService pdfTextExtractionService,
+        AliasConfiguration? aliasConfiguration = null)
     {
         _pdfTextExtractionService =
             pdfTextExtractionService;
+
+        _aliasConfiguration =
+            aliasConfiguration ??
+            new AliasConfiguration();
     }
 
     public Statement ParseStatement(
@@ -87,7 +94,8 @@ public class StatementParserService : IStatementParserService
 
         var serviceRows =
             ServiceChargeParser.Parse(
-                serviceChargeSection ?? "");
+                serviceChargeSection ?? "",
+                _aliasConfiguration);
 
         var items = BuildItems(serviceRows);
 

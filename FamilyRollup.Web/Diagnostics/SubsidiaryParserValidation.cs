@@ -1,6 +1,6 @@
 using FamilyRollup.Web.Models.Statements;
 using FamilyRollup.Web.Services;
-
+using FamilyRollup.Web.Services.Configuration;
 namespace FamilyRollup.Web.Diagnostics;
 
 public static class SubsidiaryParserValidation
@@ -22,10 +22,21 @@ public static class SubsidiaryParserValidation
         var extractionService =
             new PdfTextExtractionService();
 
+        
+        var aliasPath =
+            Path.Combine(
+                sampleDirectory,
+                "config",
+                "default_aliases.json");
+
+        var aliasConfiguration =
+            AliasConfigurationProvider.Load(aliasPath);
+
         var statementParser =
             new StatementParserService(
-                extractionService);
-
+                extractionService,
+                aliasConfiguration);
+                
         var parsedStatements =
             new List<Statement>();
 

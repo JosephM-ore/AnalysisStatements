@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("FamilyRollup.Web")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+34b79876abeba2591aea50a014f73dc695782430")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+31398d1b9adc1acc0c663e9a0c7161d713595191")]
 [assembly: System.Reflection.AssemblyProductAttribute("FamilyRollup.Web")]
 [assembly: System.Reflection.AssemblyTitleAttribute("FamilyRollup.Web")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

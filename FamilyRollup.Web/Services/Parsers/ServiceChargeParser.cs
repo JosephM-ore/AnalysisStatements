@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using FamilyRollup.Web.Models.Core;
 using FamilyRollup.Web.Models.Statements;
 
 namespace FamilyRollup.Web.Services.Parsers;
@@ -41,8 +42,13 @@ public static class ServiceChargeParser
         RegexOptions.IgnoreCase |
         RegexOptions.Compiled);
 
-    public static List<ServiceRow> Parse(string section)
+    public static List<ServiceRow> Parse(
+        string section,
+        AliasConfiguration aliasConfiguration)
     {
+        ArgumentNullException.ThrowIfNull(
+            aliasConfiguration);
+
         var rows = new List<ServiceRow>();
 
         if (string.IsNullOrWhiteSpace(section))
@@ -59,7 +65,9 @@ public static class ServiceChargeParser
 
         foreach (var rawLine in lines)
         {
-            var line = ParserUtilities.NormalizeWhitespace(rawLine);
+            var line =
+                ParserUtilities.NormalizeWhitespace(
+                    rawLine);
 
             if (string.IsNullOrWhiteSpace(line) ||
                 HeaderLines.Contains(line))
@@ -78,13 +86,16 @@ public static class ServiceChargeParser
                     "#Error",
                     StringComparison.OrdinalIgnoreCase))
             {
-                currentCategory = CleanCategory(line);
+                currentCategory =
+                    CleanCategory(line);
+
                 continue;
             }
 
             if (TryParseThreeValueRow(
                     line,
                     currentCategory,
+                    aliasConfiguration,
                     out var threeValueRow))
             {
                 rows.Add(threeValueRow);
@@ -94,6 +105,7 @@ public static class ServiceChargeParser
             if (TryParseTwoValueRow(
                     line,
                     currentCategory,
+                    aliasConfiguration,
                     out var twoValueRow))
             {
                 rows.Add(twoValueRow);
@@ -103,6 +115,7 @@ public static class ServiceChargeParser
             if (TryParseChargeOnlyRow(
                     line,
                     currentCategory,
+                    aliasConfiguration,
                     out var chargeOnlyRow))
             {
                 rows.Add(chargeOnlyRow);
@@ -112,7 +125,8 @@ public static class ServiceChargeParser
         return rows;
     }
 
-    private static string CleanCategory(string line)
+    private static string CleanCategory(
+        string line)
     {
         var cleaned = Regex.Replace(
             line,
@@ -120,30 +134,43 @@ public static class ServiceChargeParser
             "",
             RegexOptions.IgnoreCase);
 
-        return ParserUtilities.NormalizeWhitespace(cleaned);
+        return ParserUtilities.NormalizeWhitespace(
+            cleaned);
     }
 
     private static bool TryParseThreeValueRow(
         string line,
         string category,
+        AliasConfiguration aliasConfiguration,
         out ServiceRow row)
     {
         row = new ServiceRow();
 
-        var match = ThreeValueRowRegex.Match(line);
+        var match =
+            ThreeValueRowRegex.Match(line);
 
         if (!match.Success)
         {
             return false;
         }
 
-        var volumeRaw = match.Groups["volume"].Value;
-        var unitPriceRaw = match.Groups["unitPrice"].Value;
-        var chargeRaw = match.Groups["charge"].Value;
+        var volumeRaw =
+            match.Groups["volume"].Value;
 
-        var volume = ParseNumber(volumeRaw);
-        var unitPrice = ParseNumber(unitPriceRaw);
-        var charge = ParseAmount(chargeRaw);
+        var unitPriceRaw =
+            match.Groups["unitPrice"].Value;
+
+        var chargeRaw =
+            match.Groups["charge"].Value;
+
+        var volume =
+            ParseNumber(volumeRaw);
+
+        var unitPrice =
+            ParseNumber(unitPriceRaw);
+
+        var charge =
+            ParseAmount(chargeRaw);
 
         if (volume is null ||
             unitPrice is null ||
@@ -152,13 +179,26 @@ public static class ServiceChargeParser
             return false;
         }
 
-        var label = match.Groups["label"].Value.Trim();
+        var sourceLabel =
+            match.Groups["label"].Value.Trim();
+
+        if (AliasNormalizationService.LooksLikeNoise(
+                sourceLabel,
+                aliasConfiguration))
+        {
+            return false;
+        }
+
+        var canonicalLabel =
+            AliasNormalizationService.ApplyAlias(
+                sourceLabel,
+                aliasConfiguration);
 
         row = new ServiceRow
         {
             Category = category,
-            LineItem = label,
-            SourceLabel = label,
+            LineItem = canonicalLabel,
+            SourceLabel = sourceLabel,
             Volume = volume.Value,
             VolumeRaw = volumeRaw,
             UnitPrice = unitPrice.Value,
@@ -177,35 +217,57 @@ public static class ServiceChargeParser
     private static bool TryParseTwoValueRow(
         string line,
         string category,
+        AliasConfiguration aliasConfiguration,
         out ServiceRow row)
     {
         row = new ServiceRow();
 
-        var match = TwoValueRowRegex.Match(line);
+        var match =
+            TwoValueRowRegex.Match(line);
 
         if (!match.Success)
         {
             return false;
         }
 
-        var volumeRaw = match.Groups["volume"].Value;
-        var chargeRaw = match.Groups["charge"].Value;
+        var volumeRaw =
+            match.Groups["volume"].Value;
 
-        var volume = ParseNumber(volumeRaw);
-        var charge = ParseAmount(chargeRaw);
+        var chargeRaw =
+            match.Groups["charge"].Value;
 
-        if (volume is null || charge is null)
+        var volume =
+            ParseNumber(volumeRaw);
+
+        var charge =
+            ParseAmount(chargeRaw);
+
+        if (volume is null ||
+            charge is null)
         {
             return false;
         }
 
-        var label = match.Groups["label"].Value.Trim();
+        var sourceLabel =
+            match.Groups["label"].Value.Trim();
+
+        if (AliasNormalizationService.LooksLikeNoise(
+                sourceLabel,
+                aliasConfiguration))
+        {
+            return false;
+        }
+
+        var canonicalLabel =
+            AliasNormalizationService.ApplyAlias(
+                sourceLabel,
+                aliasConfiguration);
 
         row = new ServiceRow
         {
             Category = category,
-            LineItem = label,
-            SourceLabel = label,
+            LineItem = canonicalLabel,
+            SourceLabel = sourceLabel,
             Volume = volume.Value,
             VolumeRaw = volumeRaw,
             UnitPrice = 0m,
@@ -224,32 +286,50 @@ public static class ServiceChargeParser
     private static bool TryParseChargeOnlyRow(
         string line,
         string category,
+        AliasConfiguration aliasConfiguration,
         out ServiceRow row)
     {
         row = new ServiceRow();
 
-        var match = ChargeOnlyRowRegex.Match(line);
+        var match =
+            ChargeOnlyRowRegex.Match(line);
 
         if (!match.Success)
         {
             return false;
         }
 
-        var chargeRaw = match.Groups["charge"].Value;
-        var charge = ParseAmount(chargeRaw);
+        var chargeRaw =
+            match.Groups["charge"].Value;
+
+        var charge =
+            ParseAmount(chargeRaw);
 
         if (charge is null)
         {
             return false;
         }
 
-        var label = match.Groups["label"].Value.Trim();
+        var sourceLabel =
+            match.Groups["label"].Value.Trim();
+
+        if (AliasNormalizationService.LooksLikeNoise(
+                sourceLabel,
+                aliasConfiguration))
+        {
+            return false;
+        }
+
+        var canonicalLabel =
+            AliasNormalizationService.ApplyAlias(
+                sourceLabel,
+                aliasConfiguration);
 
         row = new ServiceRow
         {
             Category = category,
-            LineItem = label,
-            SourceLabel = label,
+            LineItem = canonicalLabel,
+            SourceLabel = sourceLabel,
             Volume = 0m,
             VolumeRaw = "",
             UnitPrice = 0m,
@@ -265,9 +345,11 @@ public static class ServiceChargeParser
         return true;
     }
 
-    private static decimal? ParseNumber(string token)
+    private static decimal? ParseNumber(
+        string token)
     {
-        var cleaned = token.Replace(",", "");
+        var cleaned =
+            token.Replace(",", "");
 
         return decimal.TryParse(
             cleaned,
@@ -279,7 +361,8 @@ public static class ServiceChargeParser
             : null;
     }
 
-    private static decimal? ParseAmount(string token)
+    private static decimal? ParseAmount(
+        string token)
     {
         var cleaned = token
             .Trim()
