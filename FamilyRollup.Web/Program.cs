@@ -1,4 +1,5 @@
 using FamilyRollup.Web.Services;
+using FamilyRollup.Web.Diagnostics;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -131,5 +132,5 @@ if (File.Exists(samplePdfPath))
             $"{item.Key}: {item.Value:0.00}");
     }
 }
-
+await SubsidiaryParserValidation.RunAsync();
 app.Run();
