@@ -1047,6 +1047,15 @@
     },
     "line_item_breakdowns": {},
     "service_detail_tooltips": {},
-    "summary_tooltips": {}
+    "summary_tooltips": {
+      "dda_balance_reserve": "Average Daily Collected Balance $3,965,376.59 \u00D7 10.0000% = $396,537.66",
+      "service_balance_required": "Sum of subsidiary Service Balance Required roll-up values = 101249921 $3,432,570.00 (account_history) \u002B 201093678 $607,025.00 (account_history) \u002B 201093686 $635,806.00 (account_history) \u002B 201093694 $523,298.00 (account_history) \u002B 301054858 $3,011,577.00 (account_history) \u002B 301054866 $389,857.00 (account_history) = $8,600,133.00",
+      "current_period_credit": "Sum of Relationship Account Summary Earned Credit column = 101249921 $263.97 \u002B 201093678 $39.13 \u002B 201093686 $0.00 \u002B 201093694 $0.00 \u002B 301054858 $0.00 \u002B 301054866 $0.00 = $303.10",
+      "current_period_analyzed_charges": "Sum of Relationship Account Summary Activity Charge column = 101249921 $262.38 \u002B 201093678 $46.40 \u002B 201093686 $48.60 \u002B 201093694 $40.00 \u002B 301054858 $230.20 \u002B 301054866 $29.80 = $657.38",
+      "analyzed_charges_due_after_credit": "Sum of Relationship Account Summary Analysis Position column = 101249921 $0.00 \u002B 201093678 $7.27 \u002B 201093686 $48.60 \u002B 201093694 $40.00 \u002B 301054858 $230.20 \u002B 301054866 $29.80 = $355.87",
+      "total_activity_charges": "Sum of aggregated SERVICE CHARGE DETAIL activity charges = $657.38",
+      "total_fees_passed_to_parent": "Sum of subsidiary Fees Passed to the Parent Account values = $355.87",
+      "total_service_fee_savings_due_to_special": "Summed from each subsidiary SERVICE SUMMARY \u0027Total Service Fee Savings due to Special\u0027 = $386.68"
+    }
   }
 }

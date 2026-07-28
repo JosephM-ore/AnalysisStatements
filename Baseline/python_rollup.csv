@@ -1,0 +1,39 @@
+Line Item Audit (Human Verification)
+Line Item,Total,Component Sum,Difference,Status,Acct 101249921,Acct 201093678,Acct 201093686,Acct 201093694,Acct 301054858,Acct 301054866,Math
+ACH Credit - Received,0.80,0.80,0.00,OK,0.70,,,,,0.10,101249921 $0.70 + 301054866 $0.10 = $0.80
+ACH Debit - Received,2.40,2.40,0.00,OK,,,0.30,,0.20,1.90,201093686 $0.30 + 301054858 $0.20 + 301054866 $1.90 = $2.40
+ACH Originated Items,0.40,0.40,0.00,OK,0.40,,,,,,101249921 $0.40 = $0.40
+ACH Origination Module,50.00,50.00,0.00,OK,50.00,,,,,,101249921 $50.00 = $50.00
+Checks Deposited,0.60,0.60,0.00,OK,0.60,,,,,,101249921 $0.60 = $0.60
+Checks Paid,11.10,11.10,0.00,OK,,,3.30,,,7.80,201093686 $3.30 + 301054866 $7.80 = $11.10
+Deposit,62.50,62.50,0.00,OK,62.50,,,,,,101249921 $62.50 = $62.50
+Deposit Assessment Fee Per $1000,49.58,49.58,0.00,OK,43.18,6.40,,,,,101249921 $43.18 + 201093678 $6.40 = $49.58
+Incoming Wire Transfer,40.00,40.00,0.00,OK,20.00,20.00,,,,,101249921 $20.00 + 201093678 $20.00 = $40.00
+Monthly Maintenance,120.00,120.00,0.00,OK,20.00,20.00,20.00,20.00,20.00,20.00,101249921 $20.00 + 201093678 $20.00 + 201093686 $20.00 + 201093694 $20.00 + 301054858 $20.00 + 301054866 $20.00 = $120.00
+Online Banking,50.00,50.00,0.00,OK,25.00,,25.00,,,,101249921 $25.00 + 201093686 $25.00 = $50.00
+Online Stop Payment,40.00,40.00,0.00,OK,40.00,,,,,,101249921 $40.00 = $40.00
+Outgoing Domestic Wire,210.00,210.00,0.00,OK,,,,,210.00,,301054858 $210.00 = $210.00
+Wire Online Domestic,20.00,20.00,0.00,OK,,,,20.00,,,201093694 $20.00 = $20.00
+
+Relationship Statement Math
+Metric,Value,Formula
+Average Daily Book Balance,3965482.62,Sum of subsidiary Average Daily Book Balance values.
+Less Average Daily Float,106.03,Sum of subsidiary Less Average Daily Float values.
+Average Daily Collected Balance,3965376.59,Sum of subsidiary Average Daily Collected Balance values.
+Less DDA Balance Reserve,396537.66,"Average Daily Collected Balance $3,965,376.59 × 10.0000% = $396,537.66"
+Balance to Support Services,3568838.93,"$3,965,376.59 - $396,537.66 = $3,568,838.93"
+Service Balance Required,8600133.00,"Sum of subsidiary Service Balance Required roll-up values = 101249921 $3,432,570.00 (account_history) + 201093678 $607,025.00 (account_history) + 201093686 $635,806.00 (account_history) + 201093694 $523,298.00 (account_history) + 301054858 $3,011,577.00 (account_history) + 301054866 $389,857.00 (account_history) = $8,600,133.00"
+Current Period Credit,303.10,Sum of Relationship Account Summary Earned Credit column = 101249921 $263.97 + 201093678 $39.13 + 201093686 $0.00 + 201093694 $0.00 + 301054858 $0.00 + 301054866 $0.00 = $303.10
+Current Period Analyzed Charges,657.38,Sum of Relationship Account Summary Activity Charge column = 101249921 $262.38 + 201093678 $46.40 + 201093686 $48.60 + 201093694 $40.00 + 301054858 $230.20 + 301054866 $29.80 = $657.38
+Analyzed Charges Due after Credit,355.87,Sum of Relationship Account Summary Analysis Position column = 101249921 $0.00 + 201093678 $7.27 + 201093686 $48.60 + 201093694 $40.00 + 301054858 $230.20 + 301054866 $29.80 = $355.87
+Total Fees Now Due,355.87,Matches Analyzed Charges Due after Credit = $355.87
+Total Service Fee Savings due to Special,386.68,Summed from each subsidiary SERVICE SUMMARY 'Total Service Fee Savings due to Special' = $386.68
+
+Subsidiary Account Inputs
+Account,Current Period Analyzed Charges,Current Period Credit,Fees Passed To Parent,Service Detail Charges
+101249921,262.38,263.97,0.00,262.38
+201093678,46.40,39.13,7.27,46.40
+201093686,48.60,0.00,48.60,48.60
+201093694,40.00,0.00,40.00,40.00
+301054858,230.20,0.00,230.20,230.20
+301054866,29.80,0.00,29.80,29.80
