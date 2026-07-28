@@ -37,6 +37,8 @@ if (File.Exists(pdfPath))
 
     var text = extractor.ExtractText(bytes);
 
+    
+
     Console.WriteLine("===== PDF EXTRACTION TEST =====");
     var metadata =
     FamilyRollup.Web.Services.Parsers
@@ -119,6 +121,49 @@ if (File.Exists(pdfPath))
 
     Console.WriteLine(
         $"Support Services: {balanceRequirements.BalanceToSupportServices}");
+
+    var accountHistorySection =
+    FamilyRollup.Web.Services.Parsers.SectionLocator
+        .ExtractSection(
+            text,
+            "Account History",
+            "SERVICE SUMMARY");
+
+    Console.WriteLine();
+    Console.WriteLine("===== ACCOUNT HISTORY SECTION =====");
+    Console.WriteLine(accountHistorySection);
+
+    var history =
+    FamilyRollup.Web.Services.Parsers
+        .AccountHistoryParser.Parse(
+            accountHistorySection ?? "");
+
+    Console.WriteLine();
+    Console.WriteLine("===== ACCOUNT HISTORY MODEL =====");
+
+    Console.WriteLine(
+        $"Ledger: {history.AverageLedgerBalance}");
+
+    Console.WriteLine(
+        $"Supporting Services: {history.BalanceSupportingServices}");
+
+    Console.WriteLine(
+        $"Service Required: {history.ServiceBalanceRequired}");
+
+    Console.WriteLine(
+        $"Excess Deficit: {history.ExcessDeficitBalance}");
+
+    var records =
+    FamilyRollup.Web.Services.Parsers
+        .LineRecordBuilder.Build(text);
+
+    Console.WriteLine();
+    Console.WriteLine("===== FIRST 40 RECORDS =====");
+
+    foreach (var record in records.Take(40))
+    {
+        Console.WriteLine(record.Clean);
+    }
 }
 
 app.Run();

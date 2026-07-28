@@ -1,5 +1,6 @@
 using System.Text;
 using UglyToad.PdfPig;
+using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
 namespace FamilyRollup.Web.Services;
 
@@ -7,16 +8,37 @@ public class PdfTextExtractionService
 {
     public string ExtractText(byte[] pdfBytes)
     {
-        using var stream = new MemoryStream(pdfBytes);
-        using var pdf = PdfDocument.Open(stream);
+        ArgumentNullException.ThrowIfNull(pdfBytes);
 
-        var sb = new StringBuilder();
-
-        foreach (var page in pdf.GetPages())
+        if (pdfBytes.Length == 0)
         {
-            sb.AppendLine(page.Text);
+            throw new ArgumentException(
+                "PDF content cannot be empty.",
+                nameof(pdfBytes));
         }
 
-        return sb.ToString();
+        using var stream = new MemoryStream(pdfBytes);
+        using var document = PdfDocument.Open(stream);
+
+        var output = new StringBuilder();
+
+        foreach (var page in document.GetPages())
+        {
+            var pageText = ContentOrderTextExtractor.GetText(page);
+
+            if (string.IsNullOrWhiteSpace(pageText))
+            {
+                continue;
+            }
+
+            if (output.Length > 0)
+            {
+                output.AppendLine();
+            }
+
+            output.Append(pageText.TrimEnd());
+        }
+
+        return output.ToString();
     }
 }
