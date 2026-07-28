@@ -6,5 +6,7 @@ namespace FamilyRollup.Web.Interfaces;
 public interface IRollupService
 {
     AnalysisResult AnalyzeStatements(
-        IEnumerable<Statement> statements);
+        IReadOnlyCollection<Statement> statements,
+        decimal relationshipCreditRatePercent = 0.25m,
+        decimal relationshipReservePercent = 10.0m);
 }
