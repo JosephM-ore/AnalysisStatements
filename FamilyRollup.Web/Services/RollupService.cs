@@ -268,6 +268,20 @@ public class RollupService : IRollupService
                         serviceDetailTotal)
             };
 
+        relationshipStatement.SummaryTooltips =
+            BuildSummaryTooltips(
+                accounts,
+                relationshipRows,
+                relationshipReservePercent,
+                totalCollected,
+                ddaReserve,
+                totalServiceBalanceRequired,
+                totalCredits,
+                totalAnalyzedCharges,
+                totalFeesPassed,
+                serviceDetailTotal,
+                totalServiceFeeSavings);
+
         return new AnalysisResult
         {
             Accounts = accounts,
@@ -638,6 +652,154 @@ public class RollupService : IRollupService
         });
 
         return RoundMoney(total);
+    }
+
+    private static Dictionary<string, string>
+        BuildSummaryTooltips(
+            IReadOnlyCollection<Statement> accounts,
+            IReadOnlyCollection<RelationshipRow> relationshipRows,
+            decimal relationshipReservePercent,
+            decimal averageDailyCollectedBalance,
+            decimal ddaBalanceReserve,
+            decimal serviceBalanceRequired,
+            decimal currentPeriodCredit,
+            decimal currentPeriodAnalyzedCharges,
+            decimal analyzedChargesDueAfterCredit,
+            decimal totalActivityCharges,
+            decimal totalServiceFeeSavings)
+    {
+        var rowsByAccountId = relationshipRows
+            .ToDictionary(
+                row => row.AccountId,
+                StringComparer.Ordinal);
+
+        var orderedAccounts = accounts
+            .OrderBy(
+                account => account.AccountId,
+                StringComparer.Ordinal)
+            .ToList();
+
+        var earnedCreditTerms = orderedAccounts
+            .Select(account =>
+            {
+                var row = rowsByAccountId[account.AccountId];
+
+                return $"{account.AccountId} " +
+                       FormatMoney(row.EarnedCredit);
+            });
+
+        var activityChargeTerms = orderedAccounts
+            .Select(account =>
+            {
+                var row = rowsByAccountId[account.AccountId];
+
+                return $"{account.AccountId} " +
+                       FormatMoney(row.ActivityCharge);
+            });
+
+        var analysisPositionTerms = orderedAccounts
+            .Select(account =>
+            {
+                var row = rowsByAccountId[account.AccountId];
+
+                return $"{account.AccountId} " +
+                       FormatMoney(row.AnalysisPosition);
+            });
+
+        var serviceBalanceTerms = orderedAccounts
+            .Select(account =>
+            {
+                var amount =
+                    account.ServiceBalanceRequired ?? 0m;
+
+                return $"{account.AccountId} " +
+                       $"{FormatMoney(amount)} " +
+                       $"({ToServiceBalanceSourceValue(
+                           account.ServiceBalanceRequiredSource)})";
+            });
+
+        return new Dictionary<string, string>(
+            StringComparer.Ordinal)
+        {
+            ["dda_balance_reserve"] =
+                "Average Daily Collected Balance " +
+                $"{FormatMoney(averageDailyCollectedBalance)} " +
+                $"× {relationshipReservePercent:0.0000}% = " +
+                FormatMoney(ddaBalanceReserve),
+
+            ["service_balance_required"] =
+                "Sum of subsidiary Service Balance Required " +
+                "roll-up values = " +
+                string.Join(
+                    " + ",
+                    serviceBalanceTerms) +
+                " = " +
+                FormatMoney(serviceBalanceRequired),
+
+            ["current_period_credit"] =
+                "Sum of Relationship Account Summary " +
+                "Earned Credit column = " +
+                string.Join(
+                    " + ",
+                    earnedCreditTerms) +
+                " = " +
+                FormatMoney(currentPeriodCredit),
+
+            ["current_period_analyzed_charges"] =
+                "Sum of Relationship Account Summary " +
+                "Activity Charge column = " +
+                string.Join(
+                    " + ",
+                    activityChargeTerms) +
+                " = " +
+                FormatMoney(currentPeriodAnalyzedCharges),
+
+            ["analyzed_charges_due_after_credit"] =
+                "Sum of Relationship Account Summary " +
+                "Analysis Position column = " +
+                string.Join(
+                    " + ",
+                    analysisPositionTerms) +
+                " = " +
+                FormatMoney(analyzedChargesDueAfterCredit),
+
+            ["total_activity_charges"] =
+                "Sum of aggregated SERVICE CHARGE DETAIL " +
+                "activity charges = " +
+                FormatMoney(totalActivityCharges),
+
+            ["total_fees_passed_to_parent"] =
+                "Sum of subsidiary Fees Passed to the " +
+                "Parent Account values = " +
+                FormatMoney(analyzedChargesDueAfterCredit),
+
+            ["total_service_fee_savings_due_to_special"] =
+                "Summed from each subsidiary SERVICE SUMMARY " +
+                "'Total Service Fee Savings due to Special' = " +
+                FormatMoney(totalServiceFeeSavings)
+        };
+    }
+
+    private static string ToServiceBalanceSourceValue(
+        FamilyRollup.Web.Models.Core.ServiceBalanceSource source)
+    {
+        return source switch
+        {
+            FamilyRollup.Web.Models.Core.ServiceBalanceSource.Labeled =>
+                "labeled",
+
+            FamilyRollup.Web.Models.Core.ServiceBalanceSource
+                .AccountHistory =>
+                "account_history",
+
+            FamilyRollup.Web.Models.Core.ServiceBalanceSource.Missing =>
+                "missing",
+
+            _ =>
+                source
+                    .ToString()
+                    .ToLowerInvariant()
+        };
     }
 
     private static RelationshipMathChecks BuildMathChecks(
