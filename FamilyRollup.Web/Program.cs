@@ -37,7 +37,7 @@ if (File.Exists(pdfPath))
 
     var text = extractor.ExtractText(bytes);
 
-    
+
 
     Console.WriteLine("===== PDF EXTRACTION TEST =====");
     var metadata =
@@ -164,6 +164,52 @@ if (File.Exists(pdfPath))
     {
         Console.WriteLine(record.Clean);
     }
+    var serviceChargeSection =
+    FamilyRollup.Web.Services.Parsers.SectionLocator
+        .ExtractSection(
+            text,
+            "SERVICE CHARGE DETAIL",
+            "NET EARNINGS");
+
+    Console.WriteLine();
+    Console.WriteLine("===== SERVICE CHARGE SECTION =====");
+    Console.WriteLine(serviceChargeSection);
+
+    var serviceRows =
+        FamilyRollup.Web.Services.Parsers.ServiceChargeParser
+            .Parse(serviceChargeSection ?? "");
+
+    Console.WriteLine();
+    Console.WriteLine("===== SERVICE CHARGE ROWS =====");
+
+    foreach (var row in serviceRows)
+    {
+        Console.WriteLine(
+            $"{row.Category} | " +
+            $"{row.LineItem} | " +
+            $"Volume={row.Volume} | " +
+            $"UnitPrice={row.UnitPrice} | " +
+            $"Charge={row.Charge:0.00}");
+    }
+
+    var serviceDetailTotal =
+        serviceRows.Sum(row => row.Charge);
+
+    var analyzedCharges =
+        metrics.CurrentPeriodAnalyzedCharges ?? 0m;
+
+    var reconciliationDifference =
+        analyzedCharges - serviceDetailTotal;
+
+    Console.WriteLine();
+    Console.WriteLine(
+        $"Service Detail Total: {serviceDetailTotal:0.00}");
+
+    Console.WriteLine(
+        $"Analyzed Charges: {analyzedCharges:0.00}");
+
+    Console.WriteLine(
+        $"Reconciliation Difference: {reconciliationDifference:0.00}");
 }
 
 app.Run();
