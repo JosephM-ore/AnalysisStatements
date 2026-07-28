@@ -134,4 +134,5 @@ if (File.Exists(samplePdfPath))
 }
 await SubsidiaryParserValidation.RunAsync();
 await CSharpBaselineWriter.RunAsync();
+await RollupValidation.RunAsync();
 app.Run();
