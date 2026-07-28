@@ -1,100 +1,211 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
+using FamilyRollup.Web.Models.Core;
 using FamilyRollup.Web.Models.Statements;
 
 namespace FamilyRollup.Web.Services.Parsers;
 
 public static class StatementMetadataParser
 {
+    private static readonly Regex PeriodRegex = new(
+        @"FOR THE PERIOD\s+" +
+        @"(\d{2}/\d{2}/\d{2})\s+" +
+        @"THROUGH\s+" +
+        @"(\d{2}/\d{2}/\d{2})",
+        RegexOptions.IgnoreCase |
+        RegexOptions.Compiled);
+
+    private static readonly Regex ParentAccountRegex = new(
+        @"(\d{3,})\s+is the Relationship Parent Account Number",
+        RegexOptions.IgnoreCase |
+        RegexOptions.Compiled);
+
     public static StatementMetadata Parse(
         string text,
         string fileName)
     {
-        var metadata = new StatementMetadata();
+        var period = ExtractPeriod(text);
 
-        metadata.AccountId =
-            ExtractAccountId(text, fileName);
-
-        metadata.BusinessName =
-            ExtractBusinessName(text);
-
-        ExtractPeriod(text, metadata);
-
-        return metadata;
+        return new StatementMetadata
+        {
+            AccountId = ExtractAccountId(text, fileName),
+            BusinessName = ExtractBusinessName(text),
+            RelationshipParentAccountId =
+                ExtractRelationshipParentAccountId(text),
+            StatementType = ExtractStatementType(text),
+            PeriodStart = period.Start,
+            PeriodEnd = period.End,
+            PeriodDays = period.Days
+        };
     }
 
     private static string ExtractAccountId(
         string text,
         string fileName)
     {
-        var match = Regex.Match(
-            text,
-            @"Account:\s*(\d+)",
-            RegexOptions.IgnoreCase);
-
-        if (match.Success)
+        var patterns = new[]
         {
-            return match.Groups[1].Value;
+            @"account(?: number| #)?[:\s]+([A-Z]?\d{3,})",
+            @"acct(?:ount)?[:#\s]+([A-Z]?\d{3,})"
+        };
+
+        var snippet = text.Length <= 8000
+            ? text
+            : text[..8000];
+
+        foreach (var pattern in patterns)
+        {
+            var match = Regex.Match(
+                snippet,
+                pattern,
+                RegexOptions.IgnoreCase);
+
+            if (match.Success)
+            {
+                return match.Groups[1].Value;
+            }
         }
 
-        var fileDigits =
-            Regex.Match(fileName, @"(\d+)");
+        var fileMatches = Regex.Matches(
+            fileName,
+            @"\d{3,}");
 
-        return fileDigits.Success
-            ? fileDigits.Groups[1].Value
+        return fileMatches.Count > 0
+            ? fileMatches[^1].Value
             : fileName;
     }
 
-    private static string? ExtractBusinessName(
-        string text)
+    private static string? ExtractBusinessName(string text)
     {
-        var match = Regex.Match(
-            text,
-            @"^(.*?)Statement Date:",
-            RegexOptions.Singleline);
-
-        if (!match.Success)
+        var stopMarkers = new[]
         {
-            return null;
+            "STATEMENT DATE",
+            "ACCOUNT:",
+            "CONTACT:",
+            "PHONE:",
+            "SUBSIDIARY ACCOUNT ANALYSIS STATEMENT",
+            "FAMILY PARENT ANALYSIS STATEMENT",
+            "FOR THE PERIOD"
+        };
+
+        var skipMarkers = new[]
+        {
+            "DEPOSITORY",
+            "DEPOSITORY ACCOUNT"
+        };
+
+        var candidates = new List<string>();
+
+        var lines = text.Split(
+            '\n',
+            StringSplitOptions.RemoveEmptyEntries |
+            StringSplitOptions.TrimEntries);
+
+        foreach (var rawLine in lines.Take(80))
+        {
+            var line = ParserUtilities.NormalizeWhitespace(rawLine);
+
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
+            var upper = line.ToUpperInvariant();
+
+            if (stopMarkers.Any(marker => upper.Contains(marker)))
+            {
+                break;
+            }
+
+            if (skipMarkers.Any(marker => upper.Contains(marker)))
+            {
+                continue;
+            }
+
+            if (Regex.IsMatch(line, @"\d"))
+            {
+                continue;
+            }
+
+            if (!Regex.IsMatch(line, @"[A-Za-z]"))
+            {
+                continue;
+            }
+
+            candidates.Add(line);
+
+            if (candidates.Count >= 3)
+            {
+                break;
+            }
         }
 
-        var value = match.Groups[1].Value;
-
-        value = value.Replace("\n", " ");
-        value = Regex.Replace(value, @"\s+", " ");
-
-        return value.Trim();
+        return candidates.Count == 0
+            ? null
+            : ParserUtilities.NormalizeWhitespace(
+                string.Join(" ", candidates));
     }
 
-    private static void ExtractPeriod(
-        string text,
-        StatementMetadata metadata)
+    private static string? ExtractRelationshipParentAccountId(
+        string text)
     {
-        var match = Regex.Match(
-            text,
-            @"FOR THE PERIOD\s+(\d{2}/\d{2}/\d{2})\s+THROUGH\s+(\d{2}/\d{2}/\d{2})",
-            RegexOptions.IgnoreCase);
+        var match = ParentAccountRegex.Match(text);
+
+        return match.Success
+            ? match.Groups[1].Value
+            : null;
+    }
+
+    private static StatementType ExtractStatementType(
+        string text)
+    {
+        return text.Contains(
+            "FAMILY PARENT ANALYSIS STATEMENT",
+            StringComparison.OrdinalIgnoreCase)
+            ? StatementType.Parent
+            : StatementType.Subsidiary;
+    }
+
+    private static (
+        string? Start,
+        string? End,
+        int? Days) ExtractPeriod(
+            string text)
+    {
+        var match = PeriodRegex.Match(text);
 
         if (!match.Success)
         {
-            return;
+            return (null, null, null);
         }
 
-        metadata.PeriodStart =
-            match.Groups[1].Value;
+        var startRaw = match.Groups[1].Value;
+        var endRaw = match.Groups[2].Value;
 
-        metadata.PeriodEnd =
-            match.Groups[2].Value;
-
-        if (DateTime.TryParse(
-                metadata.PeriodStart,
-                out var start)
-            &&
-            DateTime.TryParse(
-                metadata.PeriodEnd,
-                out var end))
+        var formats = new[]
         {
-            metadata.PeriodDays =
-                (end - start).Days + 1;
+            "MM/dd/yy"
+        };
+
+        if (!DateTime.TryParseExact(
+                startRaw,
+                formats,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var startDate) ||
+            !DateTime.TryParseExact(
+                endRaw,
+                formats,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var endDate))
+        {
+            return (startRaw, endRaw, null);
         }
+
+        return (
+            startRaw,
+            endRaw,
+            (endDate - startDate).Days + 1);
     }
 }

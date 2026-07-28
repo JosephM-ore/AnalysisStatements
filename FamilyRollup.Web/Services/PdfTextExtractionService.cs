@@ -1,10 +1,11 @@
 using System.Text;
+using FamilyRollup.Web.Interfaces;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
 namespace FamilyRollup.Web.Services;
 
-public class PdfTextExtractionService
+public class PdfTextExtractionService : IPdfTextExtractionService
 {
     public string ExtractText(byte[] pdfBytes)
     {
@@ -24,7 +25,8 @@ public class PdfTextExtractionService
 
         foreach (var page in document.GetPages())
         {
-            var pageText = ContentOrderTextExtractor.GetText(page);
+            var pageText =
+                ContentOrderTextExtractor.GetText(page);
 
             if (string.IsNullOrWhiteSpace(pageText))
             {

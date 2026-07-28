@@ -26,190 +26,110 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-var pdfPath =
-    "/workspaces/AnalysisStatements/Analyisis Statements/Subsidiary Account Analysis Statement 3678.pdf";
+var samplePdfPath =
+    "/workspaces/AnalysisStatements/Analyisis Statements/" +
+    "Subsidiary Account Analysis Statement 3678.pdf";
 
-if (File.Exists(pdfPath))
+if (File.Exists(samplePdfPath))
 {
-    var bytes = await File.ReadAllBytesAsync(pdfPath);
+    var pdfBytes =
+        await File.ReadAllBytesAsync(samplePdfPath);
 
-    var extractor = new PdfTextExtractionService();
+    var extractionService =
+        new FamilyRollup.Web.Services
+            .PdfTextExtractionService();
 
-    var text = extractor.ExtractText(bytes);
+    var statementParser =
+        new FamilyRollup.Web.Services
+            .StatementParserService(
+                extractionService);
 
-
-
-    Console.WriteLine("===== PDF EXTRACTION TEST =====");
-    var metadata =
-    FamilyRollup.Web.Services.Parsers
-        .StatementMetadataParser.Parse(
-            text,
-            Path.GetFileName(pdfPath));
-
-    Console.WriteLine();
-    Console.WriteLine("===== METADATA TEST =====");
-    Console.WriteLine($"AccountId: {metadata.AccountId}");
-    Console.WriteLine($"BusinessName: {metadata.BusinessName}");
-    Console.WriteLine($"PeriodStart: {metadata.PeriodStart}");
-    Console.WriteLine($"PeriodEnd: {metadata.PeriodEnd}");
-    Console.WriteLine($"PeriodDays: {metadata.PeriodDays}");
-    var metrics =
-    FamilyRollup.Web.Services.Parsers
-        .StatementMetricsParser.Parse(text);
+    var statement =
+        statementParser.ParseStatement(
+            Path.GetFileName(samplePdfPath),
+            pdfBytes);
 
     Console.WriteLine();
-    Console.WriteLine("===== METRICS TEST =====");
+    Console.WriteLine(
+        "===== INTEGRATED STATEMENT TEST =====");
 
     Console.WriteLine(
-        $"Credit: {metrics.CurrentPeriodCredit}");
+        $"Filename: {statement.Filename}");
 
     Console.WriteLine(
-        $"Analyzed Charges: {metrics.CurrentPeriodAnalyzedCharges}");
+        $"Account: {statement.AccountId}");
 
     Console.WriteLine(
-        $"Fees Passed To Parent: {metrics.FeesPassedToParent}");
+        $"Business: {statement.BusinessName}");
 
     Console.WriteLine(
-        $"Average Book Balance: {metrics.AverageDailyBookBalance}");
+        $"Parent Account: " +
+        $"{statement.RelationshipParentAccountId}");
 
     Console.WriteLine(
-        $"Average Collected Balance: {metrics.AverageDailyCollectedBalance}");
+        $"Type: {statement.StatementType}");
 
     Console.WriteLine(
-        $"Balance To Support Services: {metrics.BalanceToSupportServices}");
-    var netEarningsSection =
-    FamilyRollup.Web.Services.Parsers.SectionLocator
-        .ExtractSection(
-            text,
-            "NET EARNINGS",
-            "BALANCE REQUIREMENTS");
+        $"Period: {statement.PeriodStart} " +
+        $"through {statement.PeriodEnd}");
+
+    Console.WriteLine(
+        $"Days: {statement.PeriodDays}");
+
+    Console.WriteLine(
+        $"Service Rows: {statement.ServiceRows.Count}");
+
+    Console.WriteLine(
+        $"Service Detail Total: " +
+        $"{statement.ServiceDetailTotal:0.00}");
+
+    Console.WriteLine(
+        $"Analyzed Charges: " +
+        $"{statement.AnalyzedCharges:0.00}");
+
+    Console.WriteLine(
+        $"Reconciliation Delta: " +
+        $"{statement.ServiceDetailReconciliationDelta:0.00}");
+
+    Console.WriteLine(
+        $"Credit: {statement.EarningsCredit:0.00}");
+
+    Console.WriteLine(
+        $"Due After Credit: " +
+        $"{statement.AnalyzedChargesDueAfterCredit:0.00}");
+
+    Console.WriteLine(
+        $"Fees Passed: " +
+        $"{statement.FeesPassedToParent:0.00}");
+
+    Console.WriteLine(
+        $"Book Balance: " +
+        $"{statement.AverageDailyBookBalance:0.00}");
+
+    Console.WriteLine(
+        $"Collected Balance: " +
+        $"{statement.AverageDailyCollectedBalance:0.00}");
+
+    Console.WriteLine(
+        $"Service Balance Required: " +
+        $"{statement.ServiceBalanceRequired:0.00}");
+
+    Console.WriteLine(
+        $"Service Balance Source: " +
+        $"{statement.ServiceBalanceRequiredSource}");
+
+    Console.WriteLine(
+        $"History Excess/Deficit: " +
+        $"{statement.AccountHistoryExcessDeficitBalance:0.00}");
 
     Console.WriteLine();
-    Console.WriteLine("===== NET EARNINGS SECTION =====");
-    Console.WriteLine(netEarningsSection);
+    Console.WriteLine("===== LINE ITEMS =====");
 
-    var balanceRequirementsSection =
-    FamilyRollup.Web.Services.Parsers.SectionLocator
-        .ExtractSection(
-            text,
-            "BALANCE REQUIREMENTS",
-            "Account History");
-
-    Console.WriteLine();
-    Console.WriteLine("===== BALANCE REQUIREMENTS SECTION =====");
-    Console.WriteLine(balanceRequirementsSection);
-
-    var balanceRequirements =
-    FamilyRollup.Web.Services.Parsers
-        .BalanceRequirementsParser.Parse(
-            balanceRequirementsSection ?? "");
-
-    Console.WriteLine();
-    Console.WriteLine("===== BALANCE REQUIREMENTS MODEL =====");
-
-    Console.WriteLine(
-        $"Book Balance: {balanceRequirements.AverageDailyBookBalance}");
-
-    Console.WriteLine(
-        $"Float: {balanceRequirements.LessAverageDailyFloat}");
-
-    Console.WriteLine(
-        $"Collected: {balanceRequirements.AverageDailyCollectedBalance}");
-
-    Console.WriteLine(
-        $"Reserve: {balanceRequirements.DdaBalanceReserve}");
-
-    Console.WriteLine(
-        $"Support Services: {balanceRequirements.BalanceToSupportServices}");
-
-    var accountHistorySection =
-    FamilyRollup.Web.Services.Parsers.SectionLocator
-        .ExtractSection(
-            text,
-            "Account History",
-            "SERVICE SUMMARY");
-
-    Console.WriteLine();
-    Console.WriteLine("===== ACCOUNT HISTORY SECTION =====");
-    Console.WriteLine(accountHistorySection);
-
-    var history =
-    FamilyRollup.Web.Services.Parsers
-        .AccountHistoryParser.Parse(
-            accountHistorySection ?? "");
-
-    Console.WriteLine();
-    Console.WriteLine("===== ACCOUNT HISTORY MODEL =====");
-
-    Console.WriteLine(
-        $"Ledger: {history.AverageLedgerBalance}");
-
-    Console.WriteLine(
-        $"Supporting Services: {history.BalanceSupportingServices}");
-
-    Console.WriteLine(
-        $"Service Required: {history.ServiceBalanceRequired}");
-
-    Console.WriteLine(
-        $"Excess Deficit: {history.ExcessDeficitBalance}");
-
-    var records =
-    FamilyRollup.Web.Services.Parsers
-        .LineRecordBuilder.Build(text);
-
-    Console.WriteLine();
-    Console.WriteLine("===== FIRST 40 RECORDS =====");
-
-    foreach (var record in records.Take(40))
-    {
-        Console.WriteLine(record.Clean);
-    }
-    var serviceChargeSection =
-    FamilyRollup.Web.Services.Parsers.SectionLocator
-        .ExtractSection(
-            text,
-            "SERVICE CHARGE DETAIL",
-            "NET EARNINGS");
-
-    Console.WriteLine();
-    Console.WriteLine("===== SERVICE CHARGE SECTION =====");
-    Console.WriteLine(serviceChargeSection);
-
-    var serviceRows =
-        FamilyRollup.Web.Services.Parsers.ServiceChargeParser
-            .Parse(serviceChargeSection ?? "");
-
-    Console.WriteLine();
-    Console.WriteLine("===== SERVICE CHARGE ROWS =====");
-
-    foreach (var row in serviceRows)
+    foreach (var item in statement.Items)
     {
         Console.WriteLine(
-            $"{row.Category} | " +
-            $"{row.LineItem} | " +
-            $"Volume={row.Volume} | " +
-            $"UnitPrice={row.UnitPrice} | " +
-            $"Charge={row.Charge:0.00}");
+            $"{item.Key}: {item.Value:0.00}");
     }
-
-    var serviceDetailTotal =
-        serviceRows.Sum(row => row.Charge);
-
-    var analyzedCharges =
-        metrics.CurrentPeriodAnalyzedCharges ?? 0m;
-
-    var reconciliationDifference =
-        analyzedCharges - serviceDetailTotal;
-
-    Console.WriteLine();
-    Console.WriteLine(
-        $"Service Detail Total: {serviceDetailTotal:0.00}");
-
-    Console.WriteLine(
-        $"Analyzed Charges: {analyzedCharges:0.00}");
-
-    Console.WriteLine(
-        $"Reconciliation Difference: {reconciliationDifference:0.00}");
 }
 
 app.Run();

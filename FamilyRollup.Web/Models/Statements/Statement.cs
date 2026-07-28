@@ -26,9 +26,17 @@ public class Statement
 
     public List<ServiceRow> ServiceRows { get; set; } = new();
 
+    public decimal StatementTotal { get; set; }
+
+    public decimal ServiceDetailTotal { get; set; }
+
+    public decimal ServiceDetailReconciliationDelta { get; set; }
+
     public decimal AnalyzedCharges { get; set; }
 
     public decimal EarningsCredit { get; set; }
+
+    public decimal AnalyzedChargesDueAfterCredit { get; set; }
 
     public decimal? FeesPassedToParent { get; set; }
 
