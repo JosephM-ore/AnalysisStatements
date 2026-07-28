@@ -1,0 +1,276 @@
+{
+  "account_count": 6,
+  "account_history_totals": {
+    "average_ledger_balance": 3965482.62,
+    "balance_supporting_services": 3568838.9310000003,
+    "excess_deficit_balance": -4634756.0,
+    "service_balance_required": 8600133.0
+  },
+  "account_ids": [
+    "101249921",
+    "201093678",
+    "201093686",
+    "201093694",
+    "301054858",
+    "301054866"
+  ],
+  "balance_requirements": {
+    "average_daily_book_balance": 3965482.62,
+    "average_daily_collected_balance": 3965376.5900000003,
+    "balance_to_support_services": 3568838.9310000003,
+    "dda_balance_reserve": 396537.65900000004,
+    "less_average_daily_float": 106.03,
+    "service_balance_required": 8600133.0
+  },
+  "business_name": "PEDIATRIC SUBSPECIALTY FACULTY INC",
+  "grand_total": 657.38,
+  "math_checks": {
+    "activity_charge_column_total": 657.38,
+    "activity_charge_difference": 0.0,
+    "analysis_position_column_total": 355.87,
+    "deposit_assessment_charge": 49.58,
+    "deposit_assessment_charge_difference": 0.0049999999999954525,
+    "deposit_assessment_volume": 3966.0,
+    "deposit_assessment_volume_times_rate": 49.575,
+    "due_after_credit_difference": 0.0,
+    "net_earnings_analyzed_charges": 657.38,
+    "net_earnings_due_after_credit": 355.87,
+    "service_balance_required_account_history_display_total": 8600133.0,
+    "service_balance_required_parsed_total": 8600133.0,
+    "service_detail_total_activity_charges": 657.38,
+    "service_detail_vs_activity_charge_difference": 0.0
+  },
+  "net_earnings": {
+    "analyzed_charges_due_after_credit": 355.87,
+    "current_period_analyzed_charges": 657.38,
+    "current_period_credit": 303.1,
+    "total_fees_now_due": 355.87
+  },
+  "parent_account_id": "103475",
+  "period_days": 31,
+  "period_end": "03/31/26",
+  "period_start": "03/01/26",
+  "relationship_credit_rate_percent": 0.25,
+  "relationship_reserve_percent": 10.0,
+  "relationship_row_count": 6,
+  "relationship_totals": {
+    "relationship_analyzed_charges": 657.38,
+    "relationship_current_period_credit": 303.1,
+    "relationship_fees_due_after_credit": 355.87,
+    "total_analyzed_charges": 657.3799999999999,
+    "total_average_daily_book_balance": 3965482.62,
+    "total_average_daily_collected_balance": 3965376.5900000003,
+    "total_earnings_credit": 303.1,
+    "total_fees_passed_to_parent": 355.87
+  },
+  "rollup": {
+    "ACH Credit - Received": 0.7999999999999999,
+    "ACH Debit - Received": 2.4,
+    "ACH Originated Items": 0.4,
+    "ACH Origination Module": 50.0,
+    "Checks Deposited": 0.6,
+    "Checks Paid": 11.1,
+    "Deposit": 62.5,
+    "Deposit Assessment Fee Per $1000": 49.58,
+    "Incoming Wire Transfer": 40.0,
+    "Monthly Maintenance": 120.0,
+    "Online Banking": 50.0,
+    "Online Stop Payment": 40.0,
+    "Outgoing Domestic Wire": 210.0,
+    "Wire Online Domestic": 20.0
+  },
+  "rollup_line_item_count": 14,
+  "service_detail_group_count": 5,
+  "service_detail_groups": [
+    {
+      "category": "Account Services",
+      "rows": [
+        {
+          "category": "Account Services",
+          "charge": 120.0,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Monthly Maintenance",
+          "unit_price": 20.0,
+          "unit_price_display": "20.0000",
+          "volume": 6.0,
+          "volume_display": "6"
+        },
+        {
+          "category": "Account Services",
+          "charge": 49.58,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Deposit Assessment Fee Per $1000",
+          "unit_price": 0.0125,
+          "unit_price_display": "0.0125",
+          "volume": 3966.0,
+          "volume_display": "3,966"
+        },
+        {
+          "category": "Account Services",
+          "charge": 0.6,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Checks Deposited",
+          "unit_price": 0.15,
+          "unit_price_display": "0.1500",
+          "volume": 4.0,
+          "volume_display": "4"
+        },
+        {
+          "category": "Account Services",
+          "charge": 0.7999999999999999,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "ACH Credit - Received",
+          "unit_price": 0.1,
+          "unit_price_display": "0.1000",
+          "volume": 8.0,
+          "volume_display": "8"
+        },
+        {
+          "category": "Account Services",
+          "charge": 2.4,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "ACH Debit - Received",
+          "unit_price": 0.1,
+          "unit_price_display": "0.1000",
+          "volume": 24.0,
+          "volume_display": "24"
+        },
+        {
+          "category": "Account Services",
+          "charge": 11.1,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Checks Paid",
+          "unit_price": 0.3,
+          "unit_price_display": "0.3000",
+          "volume": 37.0,
+          "volume_display": "37"
+        }
+      ],
+      "subtotal": 184.48
+    },
+    {
+      "category": "Online Banking",
+      "rows": [
+        {
+          "category": "Online Banking",
+          "charge": 50.0,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Online Banking",
+          "unit_price": 25.0,
+          "unit_price_display": "25.0000",
+          "volume": 2.0,
+          "volume_display": "2"
+        },
+        {
+          "category": "Online Banking",
+          "charge": 40.0,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Online Stop Payment",
+          "unit_price": 20.0,
+          "unit_price_display": "20.0000",
+          "volume": 2.0,
+          "volume_display": "2"
+        }
+      ],
+      "subtotal": 90.0
+    },
+    {
+      "category": "Wire Services",
+      "rows": [
+        {
+          "category": "Wire Services",
+          "charge": 40.0,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Incoming Wire Transfer",
+          "unit_price": 20.0,
+          "unit_price_display": "20.0000",
+          "volume": 2.0,
+          "volume_display": "2"
+        },
+        {
+          "category": "Wire Services",
+          "charge": 20.0,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Wire Online Domestic",
+          "unit_price": 20.0,
+          "unit_price_display": "20.0000",
+          "volume": 1.0,
+          "volume_display": "1"
+        },
+        {
+          "category": "Wire Services",
+          "charge": 210.0,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Outgoing Domestic Wire",
+          "unit_price": 30.0,
+          "unit_price_display": "30.0000",
+          "volume": 7.0,
+          "volume_display": "7"
+        }
+      ],
+      "subtotal": 270.0
+    },
+    {
+      "category": "ACH OriginatedServices",
+      "rows": [
+        {
+          "category": "ACH OriginatedServices",
+          "charge": 50.0,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "ACH Origination Module",
+          "unit_price": 50.0,
+          "unit_price_display": "50.0000",
+          "volume": 1.0,
+          "volume_display": "1"
+        },
+        {
+          "category": "ACH OriginatedServices",
+          "charge": 0.4,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "ACH Originated Items",
+          "unit_price": 0.1,
+          "unit_price_display": "0.1000",
+          "volume": 4.0,
+          "volume_display": "4"
+        }
+      ],
+      "subtotal": 50.4
+    },
+    {
+      "category": "Remote Deposit Services",
+      "rows": [
+        {
+          "category": "Remote Deposit Services",
+          "charge": 62.5,
+          "has_unit_price": true,
+          "has_volume": true,
+          "line_item": "Deposit",
+          "unit_price": 60.0,
+          "unit_price_display": "60.0000",
+          "volume": 3.0,
+          "volume_display": "3"
+        }
+      ],
+      "subtotal": 62.5
+    }
+  ],
+  "service_detail_total_activity_charges": 657.38,
+  "service_summary_total_service_fee_savings_due_to_special": 386.68,
+  "statement_month": "03/26",
+  "total_fees_passed_to_parent": 355.87,
+  "total_subsidiary_analyzed_charges": 657.3799999999999,
+  "total_subsidiary_earned_credit": 303.1
+}
