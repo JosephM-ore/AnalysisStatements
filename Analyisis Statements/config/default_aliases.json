@@ -1,0 +1,74 @@
+{
+  "aliases": {
+    "Monthly Maintenance": [
+      "monthly maintenance"
+    ],
+    "Deposit Assessment Fee Per $1000": [
+      "deposit assessment fee per $1000"
+    ],
+    "Checks Deposited": [
+      "checks deposited",
+      "check deposited"
+    ],
+    "Checks Paid": [
+      "checks paid"
+    ],
+    "NSF/Overdraft Items": [
+      "nsf/overdraft items",
+      "nsf overdraft items"
+    ],
+    "Overdraft Interest": [
+      "overdraft interest"
+    ],
+    "Business Paper Statement Fee": [
+      "business paper statement fee"
+    ],
+    "Deposit": [
+      "deposit"
+    ],
+    "ACH Debit - Received": [
+      "ach debit - received",
+      "ach debit received"
+    ],
+    "ACH Credit - Received": [
+      "ach credit - received",
+      "ach credit received"
+    ],
+    "Online Banking": [
+      "online banking"
+    ],
+    "Online Stop Payment": [
+      "online stop payment"
+    ],
+    "Incoming Wire Transfer": [
+      "incoming wire transfer"
+    ],
+    "Outgoing Domestic Wire": [
+      "outgoing domestic wire"
+    ],
+    "Wire Online Domestic": [
+      "wire online domestic"
+    ],
+    "ACH Origination Module": [
+      "ach origination module"
+    ],
+    "ACH Originated Items": [
+      "ach originated items"
+    ],
+    "Remote Deposit Service": [
+      "remote deposit service"
+    ],
+    "RDC Deposit": [
+      "rdc deposit"
+    ]
+  },
+  "ignore_terms": [
+    "page ",
+    "member fdic",
+    "continued",
+    "relationship manager",
+    "statement period",
+    "average balance",
+    "previous statement"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "appName": {
+      "value": "family-rollup-prod-001"
+    },
+    "appServicePlanName": {
+      "value": "family-rollup-prod-plan"
+    },
+    "appServiceSkuName": {
+      "value": "P1v3"
+    },
+    "appServiceSkuTier": {
+      "value": "PremiumV3"
+    },
+    "workerCount": {
+      "value": 1
+    },
+    "pythonVersion": {
+      "value": "3.12"
+    },
+    "startupCommand": {
+      "value": "gunicorn --bind=0.0.0.0 --workers 1 --timeout 600 app:app"
+    },
+    "healthCheckPath": {
+      "value": "/healthz"
+    },
+    "keyVaultName": {
+      "value": "family-rollup-prod-kv"
+    },
+    "logAnalyticsWorkspaceName": {
+      "value": "family-rollup-prod-law"
+    },
+    "applicationInsightsName": {
+      "value": "family-rollup-prod-appi"
+    },
+    "alwaysOn": {
+      "value": true
+    },
+    "additionalAppSettings": {
+      "value": {
+        "APP_ENV": "production"
+      }
+    },
+    "tags": {
+      "value": {
+        "app": "family-rollup",
+        "environment": "prod",
+        "owner": "engineering"
+      }
+    }
+  }
+}

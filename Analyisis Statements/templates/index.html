@@ -1,0 +1,528 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Analysis Roll-Up</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <section class="panel">
+      <h1>Family Analysis Roll-Up</h1>
+      <p class="version">Server {{ app_version }}</p>
+      <p class="intro">Upload subsidiary statement PDFs and optionally the known parent statement to compare results.</p>
+
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+
+      <form action="/analyze" method="post" enctype="multipart/form-data">
+        <label for="child_pdfs">Subsidiary PDFs</label>
+        <p class="helper">Select multiple files in one pick, or pick again to add more files.</p>
+        <input id="child_pdfs" name="child_pdfs" type="file" accept=".pdf" multiple required>
+        <div class="file-actions">
+          <button type="button" class="secondary small" onclick="openChildPicker()">Add More Files</button>
+          <button type="button" class="secondary small" onclick="clearChildFiles()">Clear Files</button>
+        </div>
+        <div id="child_files_summary" class="helper">No subsidiary files selected yet.</div>
+        <ul id="child_files_list" class="file-list"></ul>
+
+        <label for="parent_pdf">Parent PDF (optional, for validation)</label>
+        <input id="parent_pdf" name="parent_pdf" type="file" accept=".pdf">
+
+        <label for="relationship_credit_rate">Relationship Credit Rate (%)</label>
+        <input id="relationship_credit_rate" name="relationship_credit_rate" type="number" step="0.0001" value="{{ relationship_credit_rate }}">
+
+        <label for="relationship_reserve_percent">DDA Reserve Requirement (%)</label>
+        <input id="relationship_reserve_percent" name="relationship_reserve_percent" type="number" step="0.0001" value="{{ relationship_reserve_percent }}">
+
+        <label for="relationship_business_name">Family Relationship Name</label>
+        <input id="relationship_business_name" name="relationship_business_name" type="text" value="{{ relationship_business_name }}" placeholder="Use parsed business name">
+
+        <label for="relationship_business_address">Family Relationship Address</label>
+        <textarea id="relationship_business_address" name="relationship_business_address" rows="3" placeholder="Street address&#10;City, ST ZIP">{{ relationship_business_address }}</textarea>
+
+        <label for="relationship_contact_name">Contact</label>
+        <input id="relationship_contact_name" name="relationship_contact_name" type="text" value="{{ relationship_contact_name }}">
+
+        <label for="relationship_contact_phone">Contact Phone Number</label>
+        <input id="relationship_contact_phone" name="relationship_contact_phone" type="text" value="{{ relationship_contact_phone }}">
+
+        <label for="alias_json">Alias / ignore config (JSON)</label>
+        <textarea id="alias_json" name="alias_json" rows="14">{{ alias_json }}</textarea>
+
+        <button type="submit">Build Roll-Up</button>
+      </form>
+      <form action="/analyze-sample" method="post" class="sample-form" onsubmit="copySampleStatementFields()">
+        <input id="sample_relationship_business_name" name="relationship_business_name" type="hidden" value="{{ relationship_business_name }}">
+        <textarea id="sample_relationship_business_address" name="relationship_business_address" hidden>{{ relationship_business_address }}</textarea>
+        <input id="sample_relationship_contact_name" name="relationship_contact_name" type="hidden" value="{{ relationship_contact_name }}">
+        <input id="sample_relationship_contact_phone" name="relationship_contact_phone" type="hidden" value="{{ relationship_contact_phone }}">
+        <button type="submit" class="secondary">Run Sample Test (Use Current Folder PDFs)</button>
+      </form>
+    </section>
+
+    {% if result %}
+    <section class="panel parent-sheet">
+      <div class="statement-actions">
+        <a class="pdf-download" href="/download-statement-pdf">Download Statement PDF (First 2 Pages)</a>
+      </div>
+      <article class="statement-page">
+        <header class="statement-top">
+          <div class="brand-lockup">
+            <img class="brand-logo" src="{{ url_for('static', filename='sunwest-logo.png') }}" alt="Sunwest Bank">
+          </div>
+          <div class="page-no">Page 1 of 2</div>
+        </header>
+
+        <div class="statement-meta">
+          <div class="meta-left">
+            <p class="business-name">{{ result["relationship_statement"]["business_name"] or "Business Name" }}</p>
+            {% for line in result["relationship_statement"].get("business_address_lines", []) %}
+            <p class="address-line">{{ line }}</p>
+            {% endfor %}
+          </div>
+          <div class="meta-right">
+            {% if result["relationship_statement"]["period_end"] %}
+            <p>Statement Date: {{ result["relationship_statement"]["period_end"] }}</p>
+            {% endif %}
+            <p>Contact: {{ result["relationship_statement"].get("contact_name") or "N/A" }}</p>
+            <p>Phone: {{ result["relationship_statement"].get("contact_phone") or "N/A" }}</p>
+          </div>
+        </div>
+
+        <div class="sheet-head">
+          <h2>FAMILY RELATIONSHIP ROLL UP</h2>
+          {% if result["relationship_statement"]["period_start"] and result["relationship_statement"]["period_end"] %}
+          <p>FOR THE PERIOD {{ result["relationship_statement"]["period_start"] }} THROUGH {{ result["relationship_statement"]["period_end"] }}</p>
+          {% endif %}
+          <p>Accounts included in the Family: Relationship Account Summary</p>
+        </div>
+
+        <div class="sheet-split">
+          <div>
+            <h3 class="sheet-band plain-band">BALANCE REQUIREMENTS</h3>
+            <table class="statement-table tight">
+              <tbody>
+                <tr>
+                  <td>Average Daily Book Balance</td>
+                  <td class="num" title="Sum of subsidiary Average Daily Book Balance values.">{{ result["relationship_statement"]["balance_requirements"]["average_daily_book_balance"]|amount }}</td>
+                </tr>
+                <tr>
+                  <td>Less Average Daily Float</td>
+                  <td class="num" title="Sum of subsidiary Less Average Daily Float values.">{{ result["relationship_statement"]["balance_requirements"]["less_average_daily_float"]|amount }}</td>
+                </tr>
+                <tr>
+                  <td>Average Daily Collected Balance</td>
+                  <td class="num" title="Sum of subsidiary Average Daily Collected Balance values.">{{ result["relationship_statement"]["balance_requirements"]["average_daily_collected_balance"]|amount }}</td>
+                </tr>
+                <tr class="dda-row">
+                  <td>
+                    <span>Less DDA Balance Reserve</span>
+                    <span class="requirement-line">Requirement ({{ '%.5f'|format(result["relationship_statement"]["relationship_reserve_percent"]) }})</span>
+                  </td>
+                  <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['dda_balance_reserve'] }}">{{ result["relationship_statement"]["balance_requirements"]["dda_balance_reserve"]|amount }}</td>
+                </tr>
+                <tr>
+                  <td>Balance to Support Services</td>
+                  <td class="num" title="Average Daily Collected Balance minus DDA Balance Reserve.">{{ result["relationship_statement"]["balance_requirements"]["balance_to_support_services"]|amount }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="net-earnings-panel">
+            <h3 class="sheet-band plain-band">NET EARNINGS</h3>
+            <table class="statement-table tight">
+              <tbody>
+                <tr>
+                  <td>Current Period Credit</td>
+                  <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['current_period_credit'] }}">{{ result["relationship_statement"]["net_earnings"]["current_period_credit"]|amount }}</td>
+                </tr>
+                <tr>
+                  <td>Current Period Analyzed Charges</td>
+                  <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['current_period_analyzed_charges'] }}">{{ result["relationship_statement"]["net_earnings"]["current_period_analyzed_charges"]|amount }}</td>
+                </tr>
+                <tr>
+                  <td>Analyzed Charges Due after Credit*</td>
+                  <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['analyzed_charges_due_after_credit'] }}">{{ result["relationship_statement"]["net_earnings"]["analyzed_charges_due_after_credit"]|amount }}</td>
+                </tr>
+                <tr>
+                  <td>Total Fees Now Due</td>
+                  <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['analyzed_charges_due_after_credit'] }}">{{ result["relationship_statement"]["net_earnings"]["total_fees_now_due"]|amount }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="family-credit-note">*Family-level earned credits and fees may not reflect actual activity due to forfeited excess credits at the account level and per-account billing without full rollup aggregation.</p>
+          </div>
+        </div>
+
+        <h3 class="sheet-band">RELATIONSHIP ACCOUNT SUMMARY</h3>
+        <table class="statement-table">
+          <thead>
+            <tr>
+              <th>Account Number</th>
+              <th class="num">Average Ledger Balance</th>
+              <th class="num">Average Available Balance</th>
+              <th class="num">Earned Credit</th>
+              <th class="num">Activity Charge</th>
+              <th class="num">Analysis Position</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in result["relationship_statement"]["account_summary_rows"] %}
+            <tr>
+              <td>{{ row["account_id"] }}</td>
+              <td class="num" title="{{ row['tooltip_average_ledger_balance'] }}">{{ row["average_ledger_balance"]|amount }}</td>
+              <td class="num" title="{{ row['tooltip_average_available_balance'] }}">{{ row["average_available_balance"]|amount }}</td>
+              <td class="num" title="{{ row['tooltip_earned_credit'] }}">{{ row["earned_credit"]|amount }}</td>
+              <td class="num" title="{{ row['tooltip_activity_charge'] }}">{{ row["activity_charge"]|amount }}</td>
+              <td class="num" title="{{ row['tooltip_analysis_position'] }}">{{ row["analysis_position"]|amount }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="statement-footer">sunwestbank.com | Member FDIC</div>
+      </article>
+
+      <article class="statement-page">
+        <header class="statement-top">
+          <div class="brand-lockup">
+            <img class="brand-logo" src="{{ url_for('static', filename='sunwest-logo.png') }}" alt="Sunwest Bank">
+          </div>
+          <div class="page-no">Page 2 of 2</div>
+        </header>
+
+        <h3 class="sheet-band">SERVICE CHARGE DETAIL</h3>
+        {% for group in result["relationship_statement"]["service_detail_groups"] %}
+        <table class="statement-table group-table">
+          <thead>
+            <tr>
+              <th>{{ group["category"] }}</th>
+              <th class="num">Volume</th>
+              <th class="num">Unit Price</th>
+              <th class="num">Service Charge</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in group["rows"] %}
+            <tr>
+              <td class="service-item" title="{{ result['relationship_statement']['service_detail_tooltips'].get(row['line_item'], '') }}">{{ row["line_item"] }}</td>
+              <td class="num">{{ row["volume_display"] }}</td>
+              <td class="num">{{ row["unit_price_display"] }}</td>
+              <td class="num" title="{{ result['relationship_statement']['service_detail_tooltips'].get(row['line_item'], '') }}">{{ row["charge"]|amount }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="subtotal">
+              <td>Subtotal {{ group["category"] }}</td>
+              <td></td>
+              <td></td>
+              <td class="num">{{ group["subtotal"]|amount }}</td>
+            </tr>
+          </tbody>
+        </table>
+        {% endfor %}
+
+        <h3 class="sheet-band">SERVICE SUMMARY</h3>
+        <table class="statement-table tight">
+          <tbody>
+            <tr>
+              <td>Total Activity Charges</td>
+              <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['total_activity_charges'] }}">{{ result["relationship_statement"]["service_detail_total_activity_charges"]|amount }}</td>
+            </tr>
+            <tr>
+              <td>Total Service Fee Savings due to Special</td>
+              <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['total_service_fee_savings_due_to_special'] }}">{{ result["relationship_statement"]["service_summary_total_service_fee_savings_due_to_special"]|amount }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="sheet-band">ACCOUNT HISTORY</h3>
+        {% set history = result["relationship_statement"].get("account_history_totals", {}) %}
+        <table class="statement-table history-table">
+          <thead>
+            <tr>
+              <th>MM/YY</th>
+              <th class="num">Average Ledger Balance</th>
+              <th class="num">Balance Supporting Services</th>
+              <th class="num">Service Balance Required</th>
+              <th class="num">Excess / Deficit Balance</th>
+              <th class="num">Earnings Allowance</th>
+              <th class="num">Analyzed Charges</th>
+              <th class="num">Total Fees Due</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ result["relationship_statement"].get("statement_month", "MM/YY") }}</td>
+              <td class="num">{{ history.get("average_ledger_balance", result["relationship_statement"]["balance_requirements"]["average_daily_book_balance"])|amount_whole }}</td>
+              <td class="num">{{ history.get("balance_supporting_services", result["relationship_statement"]["balance_requirements"]["balance_to_support_services"])|amount_whole }}</td>
+              <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['service_balance_required'] }}">{{ history.get("service_balance_required", result["relationship_statement"]["balance_requirements"]["service_balance_required"])|amount_whole }}</td>
+              <td class="num">{{ history.get("excess_deficit_balance", history.get("average_ledger_balance", result["relationship_statement"]["balance_requirements"]["average_daily_book_balance"]) - history.get("service_balance_required", result["relationship_statement"]["balance_requirements"]["service_balance_required"]))|amount_whole_paren }}</td>
+              <td class="num">{{ result["relationship_statement"]["net_earnings"]["current_period_credit"]|amount_whole }}</td>
+              <td class="num">{{ result["relationship_statement"]["net_earnings"]["current_period_analyzed_charges"]|amount_whole }}</td>
+              <td class="num">{{ result["relationship_statement"]["net_earnings"]["total_fees_now_due"]|amount_whole }}</td>
+            </tr>
+            <tr>
+              <td>YTD</td>
+              <td class="num">{{ history.get("average_ledger_balance", result["relationship_statement"]["balance_requirements"]["average_daily_book_balance"])|amount_whole }}</td>
+              <td class="num">{{ history.get("balance_supporting_services", result["relationship_statement"]["balance_requirements"]["balance_to_support_services"])|amount_whole }}</td>
+              <td class="num" title="{{ result['relationship_statement']['summary_tooltips']['service_balance_required'] }}">{{ history.get("service_balance_required", result["relationship_statement"]["balance_requirements"]["service_balance_required"])|amount_whole }}</td>
+              <td class="num">{{ history.get("excess_deficit_balance", history.get("average_ledger_balance", result["relationship_statement"]["balance_requirements"]["average_daily_book_balance"]) - history.get("service_balance_required", result["relationship_statement"]["balance_requirements"]["service_balance_required"]))|amount_whole_paren }}</td>
+              <td class="num">{{ result["relationship_statement"]["net_earnings"]["current_period_credit"]|amount_whole }}</td>
+              <td class="num">{{ result["relationship_statement"]["net_earnings"]["current_period_analyzed_charges"]|amount_whole }}</td>
+              <td class="num">{{ result["relationship_statement"]["net_earnings"]["total_fees_now_due"]|amount_whole }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="statement-footer">sunwestbank.com | Member FDIC</div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2>Roll-Up Summary</h2>
+      <div class="stats">
+        <div><span>Accounts</span><strong>{{ result["account_count"] }}</strong></div>
+        <div><span>Service Detail Charges</span><strong>{{ result["grand_total"]|money }}</strong></div>
+        <div><span>Total Earnings Credit</span><strong>{{ result["relationship_totals"]["total_earnings_credit"]|money }}</strong></div>
+        <div><span>Total Collected Balance</span><strong>{{ result["relationship_totals"]["total_average_daily_collected_balance"]|money }}</strong></div>
+      </div>
+
+      <h3>Rolled-Up Line Items</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Line Item</th>
+            <th class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for key, value in result["rollup"]|dictsort %}
+          <tr>
+            <td title="{{ result['relationship_statement']['line_item_breakdowns'].get(key, '') }}">{{ key }}</td>
+            <td class="num" title="{{ result['relationship_statement']['line_item_breakdowns'].get(key, '') }}">{{ value|money }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <button type="button" onclick="downloadCsv()">Download Roll-Up CSV</button>
+    </section>
+
+    <section class="panel">
+      <h2>Relationship Billing Logic</h2>
+      <p class="intro">This table follows the bank logic: subsidiary analyzed charges and credits determine net fees passed to the parent relationship.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Total Analyzed Charges (Subsidiaries)</td>
+            <td class="num">{{ result["relationship_totals"]["total_analyzed_charges"]|money }}</td>
+          </tr>
+          <tr>
+            <td>Total Earnings Credit (Subsidiaries)</td>
+            <td class="num">{{ result["relationship_totals"]["total_earnings_credit"]|money }}</td>
+          </tr>
+          <tr>
+            <td>Total Average Daily Collected Balance</td>
+            <td class="num">{{ result["relationship_totals"]["total_average_daily_collected_balance"]|money }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel">
+      <h2>By Subsidiary Account</h2>
+      {% for account in result["accounts"] %}
+      <article class="account-card">
+        <h3>{{ account["filename"] }} (Acct {{ account["account_id"] }})</h3>
+        <table>
+          <thead>
+            <tr>
+              <th class="num">Avg Collected Balance</th>
+              <th class="num">Earnings Credit</th>
+              <th class="num">Analyzed Charges</th>
+              <th class="num">Fees Passed To Parent</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">{{ (account["average_daily_collected_balance"] or 0)|money }}</td>
+              <td class="num">{{ (account["earnings_credit"] or 0)|money }}</td>
+              <td class="num">{{ (account["analyzed_charges"] or 0)|money }}</td>
+              <td class="num">{{ (account["fees_passed_to_parent"] or 0)|money }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="mini-total">Service Detail Charges: {{ account["statement_total"]|money }}</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Line Item</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for key, value in account["items"]|dictsort %}
+            <tr>
+              <td>{{ key }}</td>
+              <td class="num">{{ value|money }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </article>
+      {% endfor %}
+    </section>
+
+    {% if relationship_comparison_rows %}
+    <section class="panel">
+      <h2>Parent Comparison (Relationship)</h2>
+      <p class="intro">Difference = Child roll-up minus Parent statement metric.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th class="num">Child Roll-Up</th>
+            <th class="num">Parent Statement</th>
+            <th class="num">Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in relationship_comparison_rows %}
+          <tr>
+            <td>{{ row["metric"] }}</td>
+            <td class="num">{{ row["child_value"]|money }}</td>
+            <td class="num">{{ row["parent_value"]|money }}</td>
+            <td class="num {% if row["difference"] != 0 %}warn{% endif %}">{{ row["difference"]|money }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if line_item_comparison_rows %}
+    <section class="panel">
+      <h2>Parent Comparison (Service Line Items)</h2>
+      <p class="intro">Difference = Child service-detail roll-up minus Parent service-detail line item.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Line Item</th>
+            <th class="num">Child Roll-Up</th>
+            <th class="num">Parent Statement</th>
+            <th class="num">Difference</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in line_item_comparison_rows %}
+          <tr>
+            <td>{{ row["line_item"] }}</td>
+            <td class="num">{{ row["child_rollup"]|money }}</td>
+            <td class="num">{{ row["parent_statement"]|money }}</td>
+            <td class="num {% if row["difference"] != 0 %}warn{% endif %}">{{ row["difference"]|money }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% endif %}
+
+    <script>
+      const rollupCsv = {{ (rollup_csv or "")|tojson }};
+      const childInput = document.getElementById("child_pdfs");
+      const childList = document.getElementById("child_files_list");
+      const childSummary = document.getElementById("child_files_summary");
+      const childBag = new DataTransfer();
+      const relationshipBusinessName = document.getElementById("relationship_business_name");
+      const relationshipBusinessAddress = document.getElementById("relationship_business_address");
+      const relationshipContactName = document.getElementById("relationship_contact_name");
+      const relationshipContactPhone = document.getElementById("relationship_contact_phone");
+      const sampleRelationshipBusinessName = document.getElementById("sample_relationship_business_name");
+      const sampleRelationshipBusinessAddress = document.getElementById("sample_relationship_business_address");
+      const sampleRelationshipContactName = document.getElementById("sample_relationship_contact_name");
+      const sampleRelationshipContactPhone = document.getElementById("sample_relationship_contact_phone");
+
+      function fileKey(file) {
+        return `${file.name}::${file.size}::${file.lastModified}`;
+      }
+
+      function refreshChildUi() {
+        childList.innerHTML = "";
+        const files = Array.from(childBag.files);
+        if (files.length === 0) {
+          childSummary.textContent = "No subsidiary files selected yet.";
+          childInput.setCustomValidity("Please select at least one subsidiary PDF.");
+          return;
+        }
+
+        childSummary.textContent = `${files.length} subsidiary file(s) selected.`;
+        childInput.setCustomValidity("");
+        for (const file of files) {
+          const li = document.createElement("li");
+          li.textContent = file.name;
+          childList.appendChild(li);
+        }
+      }
+
+      function mergePickedFiles(picked) {
+        const seen = new Set(Array.from(childBag.files).map(fileKey));
+        for (const file of picked) {
+          const key = fileKey(file);
+          if (!seen.has(key)) {
+            childBag.items.add(file);
+            seen.add(key);
+          }
+        }
+        childInput.files = childBag.files;
+        refreshChildUi();
+      }
+
+      childInput.addEventListener("change", () => {
+        mergePickedFiles(Array.from(childInput.files));
+      });
+
+      function openChildPicker() {
+        childInput.click();
+      }
+
+      function clearChildFiles() {
+        const existingCount = childBag.items.length;
+        for (let i = existingCount - 1; i >= 0; i -= 1) {
+          childBag.items.remove(i);
+        }
+        childInput.files = childBag.files;
+        refreshChildUi();
+      }
+
+      refreshChildUi();
+
+      function copySampleStatementFields() {
+        sampleRelationshipBusinessName.value = relationshipBusinessName.value;
+        sampleRelationshipBusinessAddress.value = relationshipBusinessAddress.value;
+        sampleRelationshipContactName.value = relationshipContactName.value;
+        sampleRelationshipContactPhone.value = relationshipContactPhone.value;
+      }
+
+      function downloadCsv() {
+        if (!rollupCsv) {
+          return;
+        }
+        const blob = new Blob([rollupCsv], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "family_rollup.csv";
+        link.click();
+      }
+    </script>
+  </main>
+</body>
+</html>
+
