@@ -6,6 +6,29 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
+builder.Services.AddDistributedMemoryCache();
+
+builder.Services.AddSession(options =>
+{
+    options.Cookie.Name =
+        ".FamilyRollup.Session";
+
+    options.Cookie.HttpOnly = true;
+
+    options.Cookie.IsEssential = true;
+
+    options.Cookie.SameSite =
+        SameSiteMode.Lax;
+
+    options.IdleTimeout =
+        TimeSpan.FromMinutes(30);
+});
+
+builder.Services.AddMemoryCache(options =>
+{
+    options.SizeLimit = 100;
+});
+
 builder.Services.AddSingleton<
     IPdfTextExtractionService,
     PdfTextExtractionService>();
@@ -17,6 +40,14 @@ builder.Services.AddSingleton<
 builder.Services.AddSingleton<
     ICsvExportService,
     CsvExportService>();
+
+builder.Services.AddSingleton<
+    IAnalysisResultStore,
+    AnalysisResultStore>();
+
+builder.Services.AddSingleton<
+    IAnalysisWorkflowService,
+    AnalysisWorkflowService>();
 
 var app = builder.Build();
 
@@ -52,13 +83,17 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+app.UseSession();
+
 app.UseAuthorization();
 
 app.MapStaticAssets();
 
 app.MapControllerRoute(
         name: "default",
-        pattern: "{controller=Home}/{action=Index}/{id?}")
+        pattern:
+            "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.Run();

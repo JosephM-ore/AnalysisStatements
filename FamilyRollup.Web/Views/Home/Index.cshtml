@@ -1,8 +1,47 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model AnalysisPageViewModel
+
+@{
+    ViewData["Title"] = "Family Roll-Up";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container py-4">
+    <h1>Family Roll-Up</h1>
+
+    <p>
+        ASP.NET migration workflow is active.
+        Full relationship results will be rendered in the
+        next UI batch.
+    </p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        <div class="alert alert-danger" role="alert">
+            @Model.Error
+        </div>
+    }
+
+    @if (Model.Result is not null)
+    {
+        <div class="alert alert-success" role="status">
+            Analysis completed for
+            <strong>@Model.Result.AccountCount</strong>
+            subsidiary accounts.
+        </div>
+
+        <dl>
+            <dt>Grand total</dt>
+            <dd>@Model.Result.GrandTotal.ToString("C")</dd>
+
+            <dt>Parent statement</dt>
+            <dd>
+                @(Model.ParentResult is null
+                    ? "Not supplied"
+                    : Model.ParentResult.Filename)
+            </dd>
+        </dl>
+
+        <a class="btn btn-primary" href="/download-rollup-csv">
+            Download Roll-Up CSV
+        </a>
+    }
 </div>

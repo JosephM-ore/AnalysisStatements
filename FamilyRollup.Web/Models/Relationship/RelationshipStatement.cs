@@ -4,6 +4,17 @@ public class RelationshipStatement
 {
     public string BusinessName { get; set; } = "";
 
+    public string SourceBusinessName { get; set; } = "";
+
+    public string BusinessAddress { get; set; } = "";
+
+    public List<string> BusinessAddressLines { get; set; } =
+        new();
+
+    public string ContactName { get; set; } = "";
+
+    public string ContactPhone { get; set; } = "";
+
     public string? ParentAccountId { get; set; }
 
     public string? PeriodStart { get; set; }

@@ -1,3 +1,4 @@
+/workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.csproj.AssemblyReference.cache
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/rpswa.dswa.cache.json
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.GeneratedMSBuildEditorConfig.editorconfig
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.AssemblyInfoInputs.cache
@@ -16,6 +17,13 @@
 /workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/FamilyRollup.Web.runtimeconfig.json
 /workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/FamilyRollup.Web.dll
 /workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/FamilyRollup.Web.pdb
+/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Core.dll
+/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.DocumentLayoutAnalysis.dll
+/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Fonts.dll
+/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Package.dll
+/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Tokenization.dll
+/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Tokens.dll
+/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.dll
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/rjimswa.dswa.cache.json
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/rjsmrazor.dswa.cache.json
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/rjsmcshtml.dswa.cache.json
@@ -91,17 +99,9 @@
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/staticwebassets.development.json
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/staticwebassets.build.endpoints.json
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/swae.build.ex.cache
+/workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRo.BB7B9E3C.Up2Date
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.dll
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/refint/FamilyRollup.Web.dll
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.pdb
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.genruntimeconfig.cache
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/ref/FamilyRollup.Web.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.csproj.AssemblyReference.cache
-/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Core.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.DocumentLayoutAnalysis.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Fonts.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Package.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Tokenization.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.Tokens.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/bin/Debug/net10.0/UglyToad.PdfPig.dll
-/workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRo.BB7B9E3C.Up2Date
