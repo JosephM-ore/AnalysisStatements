@@ -105,3 +105,4 @@
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.pdb
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/FamilyRollup.Web.genruntimeconfig.cache
 /workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/ref/FamilyRollup.Web.dll
+/workspaces/AnalysisStatements/FamilyRollup.Web/obj/Debug/net10.0/compressed/pe5co0f6lr-{0}-uf1qess6g2-uf1qess6g2.gz

@@ -1,47 +1,424 @@
 @model AnalysisPageViewModel
+@using System.Globalization
 
-@{
-    ViewData["Title"] = "Family Roll-Up";
+@functions {
+    private static string Amount(decimal? value)
+    {
+        return (value ?? 0m).ToString("#,0.00;(#,0.00)", CultureInfo.InvariantCulture);
+    }
+
+    private static string Money(decimal? value)
+    {
+        return (value ?? 0m).ToString("$#,0.00;($#,0.00)", CultureInfo.InvariantCulture);
+    }
+
+    private static string Whole(decimal? value)
+    {
+        return decimal.Round(value ?? 0m, 0, MidpointRounding.AwayFromZero)
+            .ToString("#,0;(#,0)", CultureInfo.InvariantCulture);
+    }
+
+    private static string Tooltip(
+        IReadOnlyDictionary<string, string> values,
+        string key)
+    {
+        return values.TryGetValue(key, out var value) ? value : "";
+    }
 }
 
-<div class="container py-4">
-    <h1>Family Roll-Up</h1>
+@{
+    ViewData["Title"] = "Family Analysis Roll-Up";
+    var statement = Model.Result?.RelationshipStatement;
+    var history = statement?.AccountHistoryTotals;
+    var balances = statement?.BalanceRequirements;
+    var earnings = statement?.NetEarnings;
+}
 
-    <p>
-        ASP.NET migration workflow is active.
-        Full relationship results will be rendered in the
-        next UI batch.
-    </p>
+<main class="shell">
+    <section class="panel">
+        <h1>Family Analysis Roll-Up</h1>
+        <p class="version">Server @Model.AppVersion</p>
+        <p class="intro">
+            Upload subsidiary statement PDFs and optionally the known parent statement to compare results.
+        </p>
 
-    @if (!string.IsNullOrWhiteSpace(Model.Error))
+        @if (!string.IsNullOrWhiteSpace(Model.Error))
+        {
+            <div class="error" role="alert">@Model.Error</div>
+        }
+
+        <form action="/analyze" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+
+            <label for="child_pdfs">Subsidiary PDFs</label>
+            <p class="helper">Select multiple files in one pick, or pick again to add more files.</p>
+            <input id="child_pdfs" name="child_pdfs" type="file" accept=".pdf,application/pdf" multiple required>
+            <div class="file-actions">
+                <button type="button" class="secondary small" onclick="openChildPicker()">Add More Files</button>
+                <button type="button" class="secondary small" onclick="clearChildFiles()">Clear Files</button>
+            </div>
+            <div id="child_files_summary" class="helper">No subsidiary files selected yet.</div>
+            <ul id="child_files_list" class="file-list"></ul>
+
+            <label for="parent_pdf">Parent PDF (optional, for validation)</label>
+            <input id="parent_pdf" name="parent_pdf" type="file" accept=".pdf,application/pdf">
+
+            <label for="relationship_credit_rate">Relationship Credit Rate (%)</label>
+            <input id="relationship_credit_rate" name="relationship_credit_rate" type="number" step="0.0001" value="@Model.RelationshipCreditRate.ToString("0.####", CultureInfo.InvariantCulture)">
+
+            <label for="relationship_reserve_percent">DDA Reserve Requirement (%)</label>
+            <input id="relationship_reserve_percent" name="relationship_reserve_percent" type="number" step="0.0001" value="@Model.RelationshipReservePercent.ToString("0.####", CultureInfo.InvariantCulture)">
+
+            <label for="relationship_business_name">Family Relationship Name</label>
+            <input id="relationship_business_name" name="relationship_business_name" type="text" value="@Model.RelationshipBusinessName" placeholder="Use parsed business name">
+
+            <label for="relationship_business_address">Family Relationship Address</label>
+            <textarea id="relationship_business_address" name="relationship_business_address" rows="3" placeholder="Street address&#10;City, ST ZIP">@Model.RelationshipBusinessAddress</textarea>
+
+            <label for="relationship_contact_name">Contact</label>
+            <input id="relationship_contact_name" name="relationship_contact_name" type="text" value="@Model.RelationshipContactName">
+
+            <label for="relationship_contact_phone">Contact Phone Number</label>
+            <input id="relationship_contact_phone" name="relationship_contact_phone" type="text" value="@Model.RelationshipContactPhone">
+
+            <label for="alias_json">Alias / ignore config (JSON)</label>
+            <textarea id="alias_json" name="alias_json" rows="14">@Model.AliasJson</textarea>
+
+            <button type="submit">Build Roll-Up</button>
+        </form>
+
+        <form action="/analyze-sample" method="post" class="sample-form" onsubmit="copySampleStatementFields()">
+            @Html.AntiForgeryToken()
+            <input id="sample_relationship_business_name" name="relationship_business_name" type="hidden" value="@Model.RelationshipBusinessName">
+            <textarea id="sample_relationship_business_address" name="relationship_business_address" hidden>@Model.RelationshipBusinessAddress</textarea>
+            <input id="sample_relationship_contact_name" name="relationship_contact_name" type="hidden" value="@Model.RelationshipContactName">
+            <input id="sample_relationship_contact_phone" name="relationship_contact_phone" type="hidden" value="@Model.RelationshipContactPhone">
+            <button type="submit" class="secondary">Run Sample Test (Use Current Folder PDFs)</button>
+        </form>
+    </section>
+
+    @if (Model.Result is not null && statement is not null && balances is not null && earnings is not null)
     {
-        <div class="alert alert-danger" role="alert">
-            @Model.Error
-        </div>
+        <section class="panel parent-sheet">
+            <article class="statement-page">
+                <header class="statement-top">
+                    <div class="brand-lockup">
+                        <img class="brand-logo" src="~/images/sunwest-logo.png" alt="Sunwest Bank">
+                    </div>
+                    <div class="page-no">Page 1 of 2</div>
+                </header>
+
+                <div class="statement-meta">
+                    <div class="meta-left">
+                        <p class="business-name">@(string.IsNullOrWhiteSpace(statement.BusinessName) ? "Business Name" : statement.BusinessName)</p>
+                        @foreach (var line in statement.BusinessAddressLines)
+                        {
+                            <p class="address-line">@line</p>
+                        }
+                    </div>
+                    <div class="meta-right">
+                        @if (!string.IsNullOrWhiteSpace(statement.PeriodEnd))
+                        {
+                            <p>Statement Date: @statement.PeriodEnd</p>
+                        }
+                        <p>Contact: @(string.IsNullOrWhiteSpace(statement.ContactName) ? "N/A" : statement.ContactName)</p>
+                        <p>Phone: @(string.IsNullOrWhiteSpace(statement.ContactPhone) ? "N/A" : statement.ContactPhone)</p>
+                    </div>
+                </div>
+
+                <div class="sheet-head">
+                    <h2>FAMILY RELATIONSHIP ROLL UP</h2>
+                    @if (!string.IsNullOrWhiteSpace(statement.PeriodStart) && !string.IsNullOrWhiteSpace(statement.PeriodEnd))
+                    {
+                        <p>FOR THE PERIOD @statement.PeriodStart THROUGH @statement.PeriodEnd</p>
+                    }
+                    <p>Accounts included in the Family: Relationship Account Summary</p>
+                </div>
+
+                <div class="sheet-split">
+                    <div>
+                        <h3 class="sheet-band plain-band">BALANCE REQUIREMENTS</h3>
+                        <table class="statement-table tight">
+                            <tbody>
+                                <tr><td>Average Daily Book Balance</td><td class="num" title="Sum of subsidiary Average Daily Book Balance values.">@Amount(balances.AverageDailyBookBalance)</td></tr>
+                                <tr><td>Less Average Daily Float</td><td class="num" title="Sum of subsidiary Less Average Daily Float values.">@Amount(balances.LessAverageDailyFloat)</td></tr>
+                                <tr><td>Average Daily Collected Balance</td><td class="num" title="Sum of subsidiary Average Daily Collected Balance values.">@Amount(balances.AverageDailyCollectedBalance)</td></tr>
+                                <tr class="dda-row">
+                                    <td><span>Less DDA Balance Reserve</span><span class="requirement-line">Requirement (@statement.RelationshipReservePercent.ToString("0.00000", CultureInfo.InvariantCulture))</span></td>
+                                    <td class="num" title="@Tooltip(statement.SummaryTooltips, "dda_balance_reserve")">@Amount(balances.DdaBalanceReserve)</td>
+                                </tr>
+                                <tr><td>Balance to Support Services</td><td class="num" title="Average Daily Collected Balance minus DDA Balance Reserve.">@Amount(balances.BalanceToSupportServices)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="net-earnings-panel">
+                        <h3 class="sheet-band plain-band">NET EARNINGS</h3>
+                        <table class="statement-table tight">
+                            <tbody>
+                                <tr><td>Current Period Credit</td><td class="num" title="@Tooltip(statement.SummaryTooltips, "current_period_credit")">@Amount(earnings.CurrentPeriodCredit)</td></tr>
+                                <tr><td>Current Period Analyzed Charges</td><td class="num" title="@Tooltip(statement.SummaryTooltips, "current_period_analyzed_charges")">@Amount(earnings.CurrentPeriodAnalyzedCharges)</td></tr>
+                                <tr><td>Analyzed Charges Due after Credit*</td><td class="num" title="@Tooltip(statement.SummaryTooltips, "analyzed_charges_due_after_credit")">@Amount(earnings.AnalyzedChargesDueAfterCredit)</td></tr>
+                                <tr><td>Total Fees Now Due</td><td class="num" title="@Tooltip(statement.SummaryTooltips, "analyzed_charges_due_after_credit")">@Amount(earnings.TotalFeesNowDue)</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="family-credit-note">*Family-level earned credits and fees may not reflect actual activity due to forfeited excess credits at the account level and per-account billing without full rollup aggregation.</p>
+                    </div>
+                </div>
+
+                <h3 class="sheet-band">RELATIONSHIP ACCOUNT SUMMARY</h3>
+                <table class="statement-table">
+                    <thead>
+                        <tr>
+                            <th>Account Number</th>
+                            <th class="num">Average Ledger Balance</th>
+                            <th class="num">Average Available Balance</th>
+                            <th class="num">Earned Credit</th>
+                            <th class="num">Activity Charge</th>
+                            <th class="num">Analysis Position</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in statement.AccountSummaryRows)
+                        {
+                            <tr>
+                                <td>@row.AccountId</td>
+                                <td class="num" title="@row.TooltipAverageLedgerBalance">@Amount(row.AverageLedgerBalance)</td>
+                                <td class="num" title="@row.TooltipAverageAvailableBalance">@Amount(row.AverageAvailableBalance)</td>
+                                <td class="num" title="@row.TooltipEarnedCredit">@Amount(row.EarnedCredit)</td>
+                                <td class="num" title="@row.TooltipActivityCharge">@Amount(row.ActivityCharge)</td>
+                                <td class="num" title="@row.TooltipAnalysisPosition">@Amount(row.AnalysisPosition)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <div class="statement-footer">sunwestbank.com | Member FDIC</div>
+            </article>
+
+            <article class="statement-page">
+                <header class="statement-top">
+                    <div class="brand-lockup"><img class="brand-logo" src="~/images/sunwest-logo.png" alt="Sunwest Bank"></div>
+                    <div class="page-no">Page 2 of 2</div>
+                </header>
+
+                <h3 class="sheet-band">SERVICE CHARGE DETAIL</h3>
+                @foreach (var group in statement.ServiceDetailGroups)
+                {
+                    <table class="statement-table group-table">
+                        <thead><tr><th>@group.Category</th><th class="num">Volume</th><th class="num">Unit Price</th><th class="num">Service Charge</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in group.Rows)
+                            {
+                                var rowTooltip = Tooltip(statement.ServiceDetailTooltips, row.LineItem);
+                                <tr>
+                                    <td class="service-item" title="@rowTooltip">@row.LineItem</td>
+                                    <td class="num">@row.VolumeDisplay</td>
+                                    <td class="num">@row.UnitPriceDisplay</td>
+                                    <td class="num" title="@rowTooltip">@Amount(row.Charge)</td>
+                                </tr>
+                            }
+                            <tr class="subtotal"><td>Subtotal @group.Category</td><td></td><td></td><td class="num">@Amount(group.Subtotal)</td></tr>
+                        </tbody>
+                    </table>
+                }
+
+                <h3 class="sheet-band">SERVICE SUMMARY</h3>
+                <table class="statement-table tight">
+                    <tbody>
+                        <tr><td>Total Activity Charges</td><td class="num" title="@Tooltip(statement.SummaryTooltips, "total_activity_charges")">@Amount(statement.ServiceDetailTotalActivityCharges)</td></tr>
+                        <tr><td>Total Service Fee Savings due to Special</td><td class="num" title="@Tooltip(statement.SummaryTooltips, "total_service_fee_savings_due_to_special")">@Amount(statement.ServiceSummaryTotalServiceFeeSavingsDueToSpecial)</td></tr>
+                    </tbody>
+                </table>
+
+                <h3 class="sheet-band">ACCOUNT HISTORY</h3>
+                <table class="statement-table history-table">
+                    <thead>
+                        <tr><th>MM/YY</th><th class="num">Average Ledger Balance</th><th class="num">Balance Supporting Services</th><th class="num">Service Balance Required</th><th class="num">Excess / Deficit Balance</th><th class="num">Earnings Allowance</th><th class="num">Analyzed Charges</th><th class="num">Total Fees Due</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var label in new[] { statement.StatementMonth, "YTD" })
+                        {
+                            <tr>
+                                <td>@label</td>
+                                <td class="num">@Whole(history?.AverageLedgerBalance ?? balances.AverageDailyBookBalance)</td>
+                                <td class="num">@Whole(history?.BalanceSupportingServices ?? balances.BalanceToSupportServices)</td>
+                                <td class="num" title="@Tooltip(statement.SummaryTooltips, "service_balance_required")">@Whole(history?.ServiceBalanceRequired ?? balances.ServiceBalanceRequired)</td>
+                                <td class="num">@Whole(history?.ExcessDeficitBalance)</td>
+                                <td class="num">@Whole(earnings.CurrentPeriodCredit)</td>
+                                <td class="num">@Whole(earnings.CurrentPeriodAnalyzedCharges)</td>
+                                <td class="num">@Whole(earnings.TotalFeesNowDue)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <div class="statement-footer">sunwestbank.com | Member FDIC</div>
+            </article>
+        </section>
+
+        <section class="panel">
+            <h2>Roll-Up Summary</h2>
+            <div class="stats">
+                <div><span>Accounts</span><strong>@Model.Result.AccountCount</strong></div>
+                <div><span>Service Detail Charges</span><strong>@Money(Model.Result.GrandTotal)</strong></div>
+                <div><span>Total Earnings Credit</span><strong>@Money(Model.Result.RelationshipTotals.TotalEarningsCredit)</strong></div>
+                <div><span>Total Collected Balance</span><strong>@Money(Model.Result.RelationshipTotals.TotalAverageDailyCollectedBalance)</strong></div>
+            </div>
+
+            <h3>Rolled-Up Line Items</h3>
+            <table>
+                <thead><tr><th>Line Item</th><th class="num">Amount</th></tr></thead>
+                <tbody>
+                    @foreach (var item in Model.Result.Rollup.OrderBy(item => item.Key, StringComparer.Ordinal))
+                    {
+                        var itemTooltip = Tooltip(statement.LineItemBreakdowns, item.Key);
+                        <tr><td title="@itemTooltip">@item.Key</td><td class="num" title="@itemTooltip">@Money(item.Value)</td></tr>
+                    }
+                </tbody>
+            </table>
+            <a class="pdf-download" href="/download-rollup-csv">Download Roll-Up CSV</a>
+        </section>
+
+        <section class="panel">
+            <h2>Relationship Billing Logic</h2>
+            <p class="intro">This table follows the bank logic: subsidiary analyzed charges and credits determine net fees passed to the parent relationship.</p>
+            <table>
+                <thead><tr><th>Metric</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                    <tr><td>Total Analyzed Charges (Subsidiaries)</td><td class="num">@Money(Model.Result.RelationshipTotals.TotalAnalyzedCharges)</td></tr>
+                    <tr><td>Total Earnings Credit (Subsidiaries)</td><td class="num">@Money(Model.Result.RelationshipTotals.TotalEarningsCredit)</td></tr>
+                    <tr><td>Total Average Daily Collected Balance</td><td class="num">@Money(Model.Result.RelationshipTotals.TotalAverageDailyCollectedBalance)</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="panel">
+            <h2>By Subsidiary Account</h2>
+            @foreach (var account in Model.Result.Accounts)
+            {
+                <article class="account-card">
+                    <h3>@account.Filename (Acct @account.AccountId)</h3>
+                    <table>
+                        <thead><tr><th class="num">Avg Collected Balance</th><th class="num">Earnings Credit</th><th class="num">Analyzed Charges</th><th class="num">Fees Passed To Parent</th></tr></thead>
+                        <tbody><tr><td class="num">@Money(account.AverageDailyCollectedBalance)</td><td class="num">@Money(account.EarningsCredit)</td><td class="num">@Money(account.AnalyzedCharges)</td><td class="num">@Money(account.FeesPassedToParent)</td></tr></tbody>
+                    </table>
+                    <div class="mini-total">Service Detail Charges: @Money(account.StatementTotal)</div>
+                    <table>
+                        <thead><tr><th>Line Item</th><th class="num">Amount</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in account.Items.OrderBy(item => item.Key, StringComparer.Ordinal))
+                            {
+                                <tr><td>@item.Key</td><td class="num">@Money(item.Value)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </article>
+            }
+        </section>
+
+        @if (Model.RelationshipComparisonRows.Count > 0)
+        {
+            <section class="panel">
+                <h2>Parent Comparison (Relationship)</h2>
+                <p class="intro">Difference = Child roll-up minus Parent statement metric.</p>
+                <table>
+                    <thead><tr><th>Metric</th><th class="num">Child Roll-Up</th><th class="num">Parent Statement</th><th class="num">Difference</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in Model.RelationshipComparisonRows)
+                        {
+                            <tr><td>@row.Metric</td><td class="num">@Money(row.ChildValue)</td><td class="num">@Money(row.ParentValue)</td><td class="num @(row.Difference != 0m ? "warn" : "")">@Money(row.Difference)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.LineItemComparisonRows.Count > 0)
+        {
+            <section class="panel">
+                <h2>Parent Comparison (Service Line Items)</h2>
+                <p class="intro">Difference = Child service-detail roll-up minus Parent service-detail line item.</p>
+                <table>
+                    <thead><tr><th>Line Item</th><th class="num">Child Roll-Up</th><th class="num">Parent Statement</th><th class="num">Difference</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in Model.LineItemComparisonRows)
+                        {
+                            <tr><td>@row.LineItem</td><td class="num">@Money(row.ChildRollup)</td><td class="num">@Money(row.ParentStatement)</td><td class="num @(row.Difference != 0m ? "warn" : "")">@Money(row.Difference)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
     }
 
-    @if (Model.Result is not null)
-    {
-        <div class="alert alert-success" role="status">
-            Analysis completed for
-            <strong>@Model.Result.AccountCount</strong>
-            subsidiary accounts.
-        </div>
+    <script>
+        const childInput = document.getElementById("child_pdfs");
+        const childList = document.getElementById("child_files_list");
+        const childSummary = document.getElementById("child_files_summary");
+        const childBag = new DataTransfer();
+        const relationshipBusinessName = document.getElementById("relationship_business_name");
+        const relationshipBusinessAddress = document.getElementById("relationship_business_address");
+        const relationshipContactName = document.getElementById("relationship_contact_name");
+        const relationshipContactPhone = document.getElementById("relationship_contact_phone");
+        const sampleRelationshipBusinessName = document.getElementById("sample_relationship_business_name");
+        const sampleRelationshipBusinessAddress = document.getElementById("sample_relationship_business_address");
+        const sampleRelationshipContactName = document.getElementById("sample_relationship_contact_name");
+        const sampleRelationshipContactPhone = document.getElementById("sample_relationship_contact_phone");
 
-        <dl>
-            <dt>Grand total</dt>
-            <dd>@Model.Result.GrandTotal.ToString("C")</dd>
+        function fileKey(file) {
+            return `${file.name}::${file.size}::${file.lastModified}`;
+        }
 
-            <dt>Parent statement</dt>
-            <dd>
-                @(Model.ParentResult is null
-                    ? "Not supplied"
-                    : Model.ParentResult.Filename)
-            </dd>
-        </dl>
+        function refreshChildUi() {
+            childList.innerHTML = "";
+            const files = Array.from(childBag.files);
+            if (files.length === 0) {
+                childSummary.textContent = "No subsidiary files selected yet.";
+                childInput.setCustomValidity("Please select at least one subsidiary PDF.");
+                return;
+            }
 
-        <a class="btn btn-primary" href="/download-rollup-csv">
-            Download Roll-Up CSV
-        </a>
-    }
-</div>
+            childSummary.textContent = `${files.length} subsidiary file(s) selected.`;
+            childInput.setCustomValidity("");
+            for (const file of files) {
+                const item = document.createElement("li");
+                item.textContent = file.name;
+                childList.appendChild(item);
+            }
+        }
+
+        function mergePickedFiles(picked) {
+            const seen = new Set(Array.from(childBag.files).map(fileKey));
+            for (const file of picked) {
+                const key = fileKey(file);
+                if (!seen.has(key)) {
+                    childBag.items.add(file);
+                    seen.add(key);
+                }
+            }
+            childInput.files = childBag.files;
+            refreshChildUi();
+        }
+
+        childInput.addEventListener("change", () => mergePickedFiles(Array.from(childInput.files)));
+
+        function openChildPicker() {
+            childInput.click();
+        }
+
+        function clearChildFiles() {
+            for (let index = childBag.items.length - 1; index >= 0; index -= 1) {
+                childBag.items.remove(index);
+            }
+            childInput.files = childBag.files;
+            refreshChildUi();
+        }
+
+        function copySampleStatementFields() {
+            sampleRelationshipBusinessName.value = relationshipBusinessName.value;
+            sampleRelationshipBusinessAddress.value = relationshipBusinessAddress.value;
+            sampleRelationshipContactName.value = relationshipContactName.value;
+            sampleRelationshipContactPhone.value = relationshipContactPhone.value;
+        }
+
+        refreshChildUi();
+    </script>
+</main>
