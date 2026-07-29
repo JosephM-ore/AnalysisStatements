@@ -13,3 +13,6 @@ Baseline/pdf_text_comparison/
 # Generated build and validation output
 **/bin/
 **/obj/
+
+# Generated end-to-end test output
+Baseline/e2e_output/
