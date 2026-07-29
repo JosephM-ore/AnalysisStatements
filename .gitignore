@@ -9,3 +9,7 @@ Baseline/csharp_pdf_render/
 Baseline/pdf_render_diff/
 Baseline/pdf_side_by_side/
 Baseline/pdf_text_comparison/
+
+# Generated build and validation output
+**/bin/
+**/obj/

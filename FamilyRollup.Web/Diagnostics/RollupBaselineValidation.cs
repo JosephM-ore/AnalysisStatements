@@ -38,7 +38,14 @@ public static class RollupBaselineValidation
             // implementation item and are tested separately when added.
             "$.relationship_statement.line_item_breakdowns",
             "$.relationship_statement.service_detail_tooltips",
-            "$.relationship_statement.summary_tooltips"
+            "$.relationship_statement.summary_tooltips",
+
+            // MVC and PDF display metadata is outside the core financial parity contract.
+            "$.relationship_statement.source_business_name",
+            "$.relationship_statement.business_address",
+            "$.relationship_statement.business_address_lines",
+            "$.relationship_statement.contact_name",
+            "$.relationship_statement.contact_phone"
         };
 
     public static async Task WriteAsync()
@@ -314,6 +321,11 @@ public static class RollupBaselineValidation
             var propertyPath =
                 $"{path}.{property.Key}";
 
+            if (IgnoredComparisonPaths.Contains(propertyPath))
+            {
+                continue;
+            }
+
             if (!actualProperties.TryGetValue(
                     property.Key,
                     out var actualValue))
@@ -332,13 +344,21 @@ public static class RollupBaselineValidation
 
         foreach (var property in actualProperties)
         {
+            var propertyPath =
+                $"{path}.{property.Key}";
+
+            if (IgnoredComparisonPaths.Contains(propertyPath))
+            {
+                continue;
+            }
+
             if (expectedProperties.ContainsKey(property.Key))
             {
                 continue;
             }
 
             differences.Add(
-                $"{path}.{property.Key}: " +
+                $"{propertyPath}: " +
                 "unexpected property in C# snapshot.");
         }
     }
