@@ -18,15 +18,22 @@ public sealed class HomeController : Controller
     private readonly IAnalysisResultStore
         _resultStore;
 
+    private readonly IRelationshipStatementPdfService
+        _pdfService;
+
     public HomeController(
         IAnalysisWorkflowService workflowService,
-        IAnalysisResultStore resultStore)
+        IAnalysisResultStore resultStore,
+        IRelationshipStatementPdfService pdfService)
     {
         _workflowService =
             workflowService;
 
         _resultStore =
             resultStore;
+
+        _pdfService =
+            pdfService;
     }
 
     [HttpGet("/")]
@@ -144,6 +151,26 @@ public sealed class HomeController : Controller
             bytes,
             "text/csv; charset=utf-8",
             "family_relationship_rollup.csv");
+    }
+
+    [HttpGet("/download-statement-pdf")]
+    public IActionResult DownloadStatementPdf()
+    {
+        if (!TryGetStoredResult(out var model) ||
+            model?.Result is null)
+        {
+            return RenderMissingAnalysis(
+                "Run Build Roll-Up (or Sample Test) " +
+                "first, then download the statement PDF.");
+        }
+
+        var pdfBytes =
+            _pdfService.Build(model.Result);
+
+        return File(
+            pdfBytes,
+            "application/pdf",
+            "family_parent_analysis_statement.pdf");
     }
 
     public IActionResult Privacy()

@@ -42,6 +42,10 @@ builder.Services.AddSingleton<
     CsvExportService>();
 
 builder.Services.AddSingleton<
+    IRelationshipStatementPdfService,
+    RelationshipStatementPdfService>();
+
+builder.Services.AddSingleton<
     IAnalysisResultStore,
     AnalysisResultStore>();
 

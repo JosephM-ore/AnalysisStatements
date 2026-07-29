@@ -2,3 +2,10 @@
 # Python-generated cache files
 __pycache__/
 *.py[cod]
+
+# Generated PDF visual-regression output
+Baseline/python_pdf_render/
+Baseline/csharp_pdf_render/
+Baseline/pdf_render_diff/
+Baseline/pdf_side_by_side/
+Baseline/pdf_text_comparison/

@@ -99,7 +99,12 @@
 
     @if (Model.Result is not null && statement is not null && balances is not null && earnings is not null)
     {
-        <section class="panel parent-sheet">
+                <section class="panel parent-sheet">
+            <div class="statement-actions">
+                <a class="pdf-download" href="/download-statement-pdf">
+                    Download Statement PDF (First 2 Pages)
+                </a>
+            </div>
             <article class="statement-page">
                 <header class="statement-top">
                     <div class="brand-lockup">
